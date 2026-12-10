@@ -2,7 +2,6 @@ import { supabase } from './supabase';
 import type { UserProfile, UserRole } from '../types';
 
 // Расширяем глобальный объект window для доступа к Telegram WebApp SDK
-
 declare global {
   interface Window {
     Telegram?: {
@@ -24,7 +23,6 @@ declare global {
  * Получает профиль текущего пользователя из БД по Telegram ID.
  * Если пользователь зашёл впервые — автоматически создаёт запись в таблице users.
  */
-
 export async function initTelegramUser(): Promise<UserProfile | null> {
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
 
@@ -47,7 +45,18 @@ export async function initTelegramUser(): Promise<UserProfile | null> {
     return null;
   }
 
-  if (existingUser) {
+    if (existingUser) {
+    // Если пользователь сменил @username в Telegram — тихо обновляем его в БД
+    const currentUsername = userData.username ?? null;
+    if (existingUser.username !== currentUsername) {
+      const { data: updated } = await supabase
+        .from('users')
+        .update({ username: currentUsername })
+        .eq('id', userData.id)
+        .select()
+        .single();
+      if (updated) return updated as UserProfile;
+    }
     return existingUser as UserProfile;
   }
 
