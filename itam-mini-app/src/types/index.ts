@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'moderator';
+export type UserRole = 'student' | 'moderator' | 'organizator';
 
 export type EventType = 'hackathon' | 'course' | 'case_champ' | 'meetup';
 
@@ -10,13 +10,13 @@ export type RegistrationStatus = 'registered' | 'checked_in';
 
 export interface UserProfile {
   id: number;
-  username?: string;
+  username?: string | null;
   first_name: string;
-  university: string;
-  faculty?: string;
-  stack: string[];
-  role: UserRole;
-  created_at?: string;
+  university: string | null;
+  faculty?: string | null;
+  stack: string[] | null;
+  role: UserRole | null;
+  created_at?: string | null;
 }
 
 export interface EventItem {
