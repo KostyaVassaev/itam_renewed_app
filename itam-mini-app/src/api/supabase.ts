@@ -1,6 +1,140 @@
 import { createClient } from '@supabase/supabase-js';
+import type { UserRole, EventType, DurationType, ModerationStatus, RegistrationStatus } from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export interface Database {
+  public: {
+    Tables: {
+      users: {
+        Row: {
+          id: number;
+          username: string | null;
+          first_name: string;
+          university: string | null;
+          faculty: string | null;
+          stack: string[] | null;
+          role: UserRole | null;
+          created_at: string | null;
+        };
+        Insert: {
+          id: number;
+          username?: string | null;
+          first_name: string;
+          university?: string | null;
+          faculty?: string | null;
+          stack?: string[] | null;
+          role?: UserRole | null;
+          created_at?: string | null;
+        };
+        Update: {
+          id?: number;
+          username?: string | null;
+          first_name?: string;
+          university?: string | null;
+          faculty?: string | null;
+          stack?: string[] | null;
+          role?: UserRole | null;
+          created_at?: string | null;
+        };
+        Relationships: [];
+      };
+      events: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          event_type: EventType;
+          university: string;
+          organizer: string;
+          duration_type: DurationType;
+          tags: string[] | null;
+          start_date: string;
+          location: string;
+          status: ModerationStatus | null;
+          created_by: number | null;
+          created_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description: string;
+          event_type: EventType;
+          university: string;
+          organizer: string;
+          duration_type: DurationType;
+          tags?: string[] | null;
+          start_date: string;
+          location: string;
+          status?: ModerationStatus | null;
+          created_by?: number | null;
+          created_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string;
+          event_type?: EventType;
+          university?: string;
+          organizer?: string;
+          duration_type?: DurationType;
+          tags?: string[] | null;
+          start_date?: string;
+          location?: string;
+          status?: ModerationStatus | null;
+          created_by?: number | null;
+          created_at?: string | null;
+        };
+        Relationships: [];
+      };
+      registrations: {
+        Row: {
+          id: string;
+          user_id: number | null;
+          event_id: string | null;
+          status: RegistrationStatus | null;
+          looking_for_team: boolean | null;
+          team_role_needed: string | null;
+          created_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id?: number | null;
+          event_id?: string | null;
+          status?: RegistrationStatus | null;
+          looking_for_team?: boolean | null;
+          team_role_needed?: string | null;
+          created_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: number | null;
+          event_id?: string | null;
+          status?: RegistrationStatus | null;
+          looking_for_team?: boolean | null;
+          team_role_needed?: string | null;
+          created_at?: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+}
+
+export const supabase = createClient<Database>(
+  supabaseUrl || '',
+  supabaseAnonKey || ''
+);
