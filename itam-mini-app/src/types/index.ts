@@ -31,6 +31,8 @@ export interface EventItem {
   start_date: string;
   location: string;
   status: ModerationStatus;
+  short_description?: string | null;
+  image_url?: string | null;
   created_by?: number;
   created_at?: string;
 }
