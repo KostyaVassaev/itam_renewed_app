@@ -11,6 +11,8 @@ export type RegistrationStatus = 'registered' | 'checked_in';
 export interface UserProfile {
   id: number;
   username?: string | null;
+  display_name?: string | null;
+  bio?: string | null;
   first_name: string;
   university: string | null;
   faculty?: string | null;
