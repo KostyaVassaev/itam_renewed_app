@@ -1,5 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
-import type { UserRole, EventType, DurationType, ModerationStatus, RegistrationStatus } from '../types';
+import type {
+  UserRole,
+  EventType,
+  DurationType,
+  ModerationStatus,
+  RegistrationStatus,
+} from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -7,7 +13,7 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export interface Database {
   public: {
     Tables: {
-            users: {
+      users: {
         Row: {
           id: number;
           username: string | null;
@@ -46,7 +52,60 @@ export interface Database {
         };
         Relationships: [];
       };
-
+      events: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          short_description: string | null;
+          image_url: string | null;
+          event_type: EventType;
+          university: string;
+          organizer: string;
+          duration_type: DurationType;
+          tags: string[] | null;
+          start_date: string;
+          location: string;
+          status: ModerationStatus | null;
+          created_by: number | null;
+          created_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description: string;
+          short_description?: string | null;
+          image_url?: string | null;
+          event_type: EventType;
+          university: string;
+          organizer: string;
+          duration_type: DurationType;
+          tags?: string[] | null;
+          start_date: string;
+          location: string;
+          status?: ModerationStatus | null;
+          created_by?: number | null;
+          created_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string;
+          short_description?: string | null;
+          image_url?: string | null;
+          event_type?: EventType;
+          university?: string;
+          organizer?: string;
+          duration_type?: DurationType;
+          tags?: string[] | null;
+          start_date?: string;
+          location?: string;
+          status?: ModerationStatus | null;
+          created_by?: number | null;
+          created_at?: string | null;
+        };
+        Relationships: [];
+      };
       registrations: {
         Row: {
           id: string;
@@ -94,6 +153,6 @@ export interface Database {
 }
 
 export const supabase = createClient<Database>(
-  supabaseUrl || '',
-  supabaseAnonKey || ''
+  supabaseUrl || 'https://supabase.co',
+  supabaseAnonKey || 'placeholder-key'
 );
