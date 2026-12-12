@@ -1,0 +1,325 @@
+import { useEffect, useState } from 'react';
+import {
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  XCircle,
+} from 'lucide-react';
+import { getEventById, getRecommendedEvents } from '../api/events';
+import {
+  cancelRegistration,
+  checkInToEvent,
+  getUserEventRegistration,
+  registerForEvent,
+} from '../api/registrations';
+import { moderateEvent } from '../api/moderation';
+import { TeamFinderTab } from '../components/TeamFinderTab';
+import type { EventItem, RegistrationItem, UserProfile } from '../types';
+
+interface EventDetailsPageProps {
+  eventId: string;
+  currentUser: UserProfile | null;
+  onBack: () => void;
+  onSelectOtherEvent?: (newEventId: string) => void;
+}
+
+export function EventDetailsPage({
+  eventId,
+  currentUser,
+  onBack,
+  onSelectOtherEvent,
+}: EventDetailsPageProps) {
+  const [event, setEvent] = useState<EventItem | null>(null);
+  const [registration, setRegistration] = useState<RegistrationItem | null>(null);
+  const [recommendations, setRecommendations] = useState<EventItem[]>([]);
+  const [activeSubTab, setActiveSubTab] = useState<'info' | 'team'>('info');
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    async function loadDetails() {
+      setLoading(true);
+      setActiveSubTab('info');
+
+      const eventData = await getEventById(eventId);
+      setEvent(eventData);
+
+      if (eventData) {
+        const [regData, recData] = await Promise.all([
+          currentUser
+            ? getUserEventRegistration(currentUser.id, eventId)
+            : Promise.resolve(null),
+          getRecommendedEvents(eventData, 2),
+        ]);
+        setRegistration(regData);
+        setRecommendations(recData);
+      }
+
+      setLoading(false);
+    }
+
+    loadDetails();
+  }, [eventId, currentUser]);
+
+  const handleRegister = async () => {
+    if (!currentUser || !event) return;
+    setActionLoading(true);
+    const reg = await registerForEvent(currentUser.id, event.id);
+    if (reg) setRegistration(reg);
+    setActionLoading(false);
+  };
+
+  const handleCancel = async () => {
+    if (!currentUser || !event) return;
+    setActionLoading(true);
+    const ok = await cancelRegistration(currentUser.id, event.id);
+    if (ok) setRegistration(null);
+    setActionLoading(false);
+  };
+
+  const handleCheckIn = async () => {
+    if (!currentUser || !event) return;
+    setActionLoading(true);
+    const updatedReg = await checkInToEvent(currentUser.id, event.id);
+    if (updatedReg) setRegistration(updatedReg);
+    setActionLoading(false);
+  };
+
+  const handleModeration = async (decision: 'approved' | 'rejected') => {
+    if (!event) return;
+    setActionLoading(true);
+    const updatedEvent = await moderateEvent(event.id, decision);
+    setActionLoading(false);
+    if (updatedEvent) {
+      onBack();
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-gray-500">
+        Загрузка мероприятия...
+      </div>
+    );
+  }
+
+  if (!event) {
+    return (
+      <div className="p-4">
+        <button
+          onClick={onBack}
+          className="mb-4 flex items-center gap-1 text-xs font-medium text-violet-600"
+        >
+          <ChevronLeft size={16} /> Назад
+        </button>
+        <div className="rounded-2xl bg-white p-6 text-center text-sm text-gray-500 dark:bg-zinc-900">
+          Мероприятие не найдено.
+        </div>
+      </div>
+    );
+  }
+
+  const formattedDate = new Date(event.start_date).toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const isPendingModeration =
+    event.status === 'pending' && currentUser?.role === 'moderator';
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-24 text-gray-900 dark:bg-zinc-950 dark:text-white">
+      <div className="sticky top-0 z-20 flex items-center justify-between bg-slate-50/90 px-4 py-3 backdrop-blur dark:bg-zinc-950/90">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold shadow-sm dark:bg-zinc-900"
+        >
+          <ChevronLeft size={16} /> Назад
+        </button>
+        <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+          {event.university}
+        </span>
+      </div>
+
+      <div className="px-4">
+        <div className="mb-4 h-48 w-full overflow-hidden rounded-2xl bg-gray-200 dark:bg-zinc-800">
+          <img
+            src={
+              event.image_url ||
+              'https://placehold.co/600x300/6d28d9/ffffff?text=ITAM+Event'
+            }
+            alt={event.title}
+            className="h-full w-full object-cover"
+          />
+        </div>
+
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {(event.tags || []).map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+            >
+              #{tag}
+            </span>
+          ))}
+        </div>
+
+        <h1 className="text-2xl font-extrabold leading-tight">{event.title}</h1>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          Организатор: <span className="font-semibold">{event.organizer}</span>
+        </p>
+
+        {isPendingModeration && (
+          <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+              <ShieldCheck size={16} /> Заявка ожидает проверки модератора
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => handleModeration('approved')}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-green-600 py-2.5 text-xs font-semibold text-white"
+              >
+                <CheckCircle2 size={15} /> Одобрить
+              </button>
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => handleModeration('rejected')}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 text-xs font-semibold text-white"
+              >
+                <XCircle size={15} /> Отклонить
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-4 grid grid-cols-2 rounded-2xl bg-gray-200/70 p-1 dark:bg-zinc-900">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('info')}
+            className={`rounded-xl py-2 text-xs font-semibold transition ${
+              activeSubTab === 'info'
+                ? 'bg-white text-violet-700 shadow-sm dark:bg-zinc-800 dark:text-white'
+                : 'text-gray-600 dark:text-gray-400'
+            }`}
+          >
+            О мероприятии
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('team')}
+            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
+              activeSubTab === 'team'
+                ? 'bg-white text-violet-700 shadow-sm dark:bg-zinc-800 dark:text-white'
+                : 'text-gray-600 dark:text-gray-400'
+            }`}
+          >
+            <Users size={14} /> TeamFinder
+          </button>
+        </div>
+
+        {activeSubTab === 'info' ? (
+          <div className="mt-4 space-y-4">
+            <div className="space-y-2 rounded-2xl border border-gray-200 bg-white p-4 text-xs dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                <Calendar size={16} className="text-violet-600 shrink-0" />
+                <span>
+                  {formattedDate} (
+                  {event.duration_type === 'one_day'
+                    ? '1 день'
+                    : 'Несколько дней'}
+                  )
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                <MapPin size={16} className="text-violet-600 shrink-0" />
+                <span>{event.location}</span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <h2 className="mb-2 text-sm font-bold">Описание</h2>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-gray-700 dark:text-gray-300">
+                {event.description}
+              </p>
+            </div>
+
+            {event.status === 'approved' && (
+              <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                {!registration ? (
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={handleRegister}
+                    className="w-full rounded-xl bg-violet-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-50"
+                  >
+                    {actionLoading ? 'Запись...' : 'Записаться в 1 клик'}
+                  </button>
+                ) : registration.status === 'checked_in' ? (
+                  <div className="flex items-center justify-center gap-2 rounded-xl bg-green-100 py-3 text-sm font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-200">
+                    <CheckCircle2 size={18} /> Вы отметились на мероприятии!
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      disabled={actionLoading}
+                      onClick={handleCheckIn}
+                      className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      📍 Я на месте (Чекин)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionLoading}
+                      onClick={handleCancel}
+                      className="w-full rounded-xl py-2 text-xs font-medium text-gray-500 hover:text-red-500"
+                    >
+                      Отменить запись
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {recommendations.length > 0 && (
+              <div className="pt-2">
+                <div className="mb-2 flex items-center gap-1.5 text-sm font-bold">
+                  <Sparkles size={16} className="text-violet-600" />
+                  <span>Похожие мероприятия</span>
+                </div>
+                <div className="space-y-2">
+                  {recommendations.map((rec) => (
+                    <div
+                      key={rec.id}
+                      onClick={() => onSelectOtherEvent?.(rec.id)}
+                      className="cursor-pointer rounded-2xl border border-gray-200 bg-white p-3 transition hover:border-violet-400 dark:border-zinc-800 dark:bg-zinc-900"
+                    >
+                      <div className="text-xs font-semibold text-violet-600">
+                        {rec.university}
+                      </div>
+                      <div className="text-sm font-bold">{rec.title}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="mt-4">
+            <TeamFinderTab currentUser={currentUser} eventId={event.id} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
