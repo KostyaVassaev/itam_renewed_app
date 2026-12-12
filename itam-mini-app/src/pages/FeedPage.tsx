@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, ChevronRight } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { getApprovedEvents } from '../api/events';
 import { EventCard } from '../components/EventCard';
 import type { EventItem, EventType } from '../types';
@@ -24,9 +24,6 @@ export function FeedPage({ onOpenSearch, onOpenDetails }: FeedPageProps) {
     }
     load();
   }, [activeType, search]);
-
-  const featuredEvent = events[0];
-  const otherEvents = events.slice(1);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-gray-900 dark:text-white">
@@ -75,7 +72,7 @@ export function FeedPage({ onOpenSearch, onOpenDetails }: FeedPageProps) {
           ))}
         </div>
 
-        {/* 4. Контент ленты */}
+        {/* 4. Контент ленты: все мероприятия выводятся через EventCard */}
         {loading ? (
           <div className="py-10 text-center text-sm text-gray-400">Загрузка...</div>
         ) : events.length === 0 ? (
@@ -83,31 +80,13 @@ export function FeedPage({ onOpenSearch, onOpenDetails }: FeedPageProps) {
             Ничего не найдено. Попробуйте сбросить фильтры.
           </div>
         ) : (
-          <div className="space-y-3">
-            {featuredEvent && (
-              <EventCard event={featuredEvent} onOpenDetails={onOpenDetails} />
-            )}
-            {otherEvents.map((ev) => (
-              <div
+          <div className="space-y-4">
+            {events.map((ev) => (
+              <EventCard
                 key={ev.id}
-                onClick={() => onOpenDetails(ev.id)}
-                className="flex cursor-pointer items-center justify-between rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2.5 shadow-sm"
-              >
-                <div className="flex items-center gap-3">
-                  <img
-                    src={ev.image_url || 'https://placehold.co'}
-                    alt={ev.title}
-                    className="h-12 w-12 rounded-xl object-cover shrink-0"
-                  />
-                  <div>
-                    <div className="text-sm font-bold leading-snug">{ev.title}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
-                      {ev.university} • {ev.event_type === 'course' ? 'Курс' : 'Хакатон'}
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-gray-400 shrink-0" />
-              </div>
+                event={ev}
+                onOpenDetails={onOpenDetails}
+              />
             ))}
           </div>
         )}
