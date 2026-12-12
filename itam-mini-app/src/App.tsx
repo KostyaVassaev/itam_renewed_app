@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { initTelegramUser } from './api/users';
 import { BottomTabBar, type TabId } from './components/BottomTabBar';
+import { TeamFinderTab } from './components/TeamFinderTab';
 import { FeedPage } from './pages/FeedPage';
 import { ProfilePage } from './pages/ProfilePage';
 import type { UserProfile } from './types';
@@ -63,9 +64,10 @@ export function App() {
           )}
 
           {activeTab === 'team' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Команда (TeamFinder)</h1>
-              <p className="text-sm text-gray-500 mt-1">Поиск тиммейтов и публикация анкет.</p>
+            <div className="px-4 pt-4">
+              <h1 className="text-2xl font-extrabold mb-1">TeamFinder</h1>
+              <p className="text-xs text-gray-500 mb-4">Поиск тиммейтов на хакатоны и кейсы</p>
+              <TeamFinderTab currentUser={user} />
             </div>
           )}
 
