@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, Send } from 'lucide-react';
+<<<<<<< HEAD
 import { proposeExternalEvent } from '../api/moderation';
+=======
+import { proposeEvent } from '../api/moderation';
+>>>>>>> 96af4d0e1b39eee37c8c2a89b49f8b558e0ec1f5
 import { initTelegramUser } from '../api/users';
 import type { EventType, DurationType, UserProfile } from '../types';
 
@@ -62,6 +66,7 @@ export function ProposeEventPage({ onBack, onSuccess }: ProposeEventPageProps) {
       .map((t) => t.trim())
       .filter(Boolean);
 
+<<<<<<< HEAD
     const created = await proposeExternalEvent(
       {
         title: title.trim(),
@@ -76,6 +81,20 @@ export function ProposeEventPage({ onBack, onSuccess }: ProposeEventPageProps) {
       },
       user.id,
     );
+=======
+    const created = await proposeEvent({
+      title: title.trim(),
+      description: description.trim(),
+      event_type: eventType,
+      university: university.trim(),
+      organizer: organizer.trim(),
+      duration_type: durationType,
+      tags,
+      start_date: startDate,
+      location: location.trim(),
+      created_by: user.id,
+    });
+>>>>>>> 96af4d0e1b39eee37c8c2a89b49f8b558e0ec1f5
 
     setSubmitting(false);
 

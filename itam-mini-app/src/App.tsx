@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { initTelegramUser } from './api/users';
 import { BottomTabBar, type TabId } from './components/BottomTabBar';
+import { TeamFinderTab } from './components/TeamFinderTab';
 import { FeedPage } from './pages/FeedPage';
+import { ProfilePage } from './pages/ProfilePage';
 import type { UserProfile } from './types';
+import { MyActivityPage } from './pages/MyActivityPage';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('feed');
@@ -54,27 +57,21 @@ export function App() {
             <FeedPage onOpenDetails={handleOpenEvent} />
           )}
 
+          {/* ИСПРАВЛЕНО: убрана лишняя заглушка */}
           {activeTab === 'my' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Моё (Записи, Чекин и Курсы)</h1>
-              <p className="text-sm text-gray-500 mt-1">Здесь будут ваши записи, кнопка чекина и домашки.</p>
-            </div>
+             <MyActivityPage />
           )}
 
           {activeTab === 'team' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Команда (TeamFinder)</h1>
-              <p className="text-sm text-gray-500 mt-1">Поиск тиммейтов и публикация анкет.</p>
+            <div className="px-4 pt-4">
+              <h1 className="text-2xl font-extrabold mb-1">TeamFinder</h1>
+              <p className="text-xs text-gray-500 mb-4">Поиск тиммейтов на хакатоны и кейсы</p>
+              <TeamFinderTab currentUser={user} />
             </div>
           )}
 
           {activeTab === 'profile' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Профиль</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Роль: <b>{user?.role || 'student'}</b> • Вуз: {user?.university || 'НИТУ МИСИС'}
-              </p>
-            </div>
+            <ProfilePage onUserUpdated={setUser} />
           )}
         </>
       )}
