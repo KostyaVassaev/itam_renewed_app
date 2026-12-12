@@ -23,6 +23,8 @@ export interface EventItem {
   id: string;
   title: string;
   description: string;
+  short_description?: string | null;
+  image_url?: string | null;
   event_type: EventType;
   university: string;
   organizer: string;
@@ -31,10 +33,8 @@ export interface EventItem {
   start_date: string;
   location: string;
   status: ModerationStatus;
-  short_description?: string | null;
-  image_url?: string | null;
-  created_by?: number;
-  created_at?: string;
+  created_by?: number | null;
+  created_at?: string | null;
 }
 
 export interface RegistrationItem {
