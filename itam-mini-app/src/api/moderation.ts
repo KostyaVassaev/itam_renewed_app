@@ -1,44 +1,57 @@
 import { supabase } from './supabase';
-import type { EventItem, EventType, DurationType } from '../types';
+import type {
+  EventItem,
+  EventType,
+  DurationType,
+  ModerationStatus,
+} from '../types';
 
-/** Данные, которые заполняет организатор во внешней форме */
 export interface ProposeEventPayload {
   title: string;
   description: string;
+  short_description?: string;
+  image_url?: string;
   event_type: EventType;
   university: string;
   organizer: string;
   duration_type: DurationType;
   tags: string[];
-  start_date: string; // ISO-строка (например, "2026-09-01T10:00")
+  start_date: string;
   location: string;
+  created_by?: number;
 }
 
 /**
- * Создаёт внешнее мероприятие со статусом 'pending'.
- * Организатор из другого вуза заполняет форму, событие попадает на модерацию.
- * @param payload - данные формы
- * @param userId - ID текущего пользователя (created_by)
- * @returns созданное мероприятие или null при ошибке
+ * 1. Подача заявки на новое мероприятие от любого пользователя
+ * Сохраняется в таблицу events со статусом 'pending' (на проверке)
  */
-export async function proposeExternalEvent(
-  payload: ProposeEventPayload,
-  userId: number,
+export async function proposeEvent(
+  payload: ProposeEventPayload
 ): Promise<EventItem | null> {
   const { data, error } = await supabase
     .from('events')
     .insert([
       {
-        ...payload,
-        status: 'pending', // ключевое требование: событие ждёт проверки
-        created_by: userId,
+        title: payload.title,
+        description: payload.description,
+        short_description: payload.short_description ?? null,
+        image_url: payload.image_url ?? null,
+        event_type: payload.event_type,
+        university: payload.university,
+        organizer: payload.organizer,
+        duration_type: payload.duration_type,
+        tags: payload.tags,
+        start_date: payload.start_date,
+        location: payload.location,
+        created_by: payload.created_by ?? null,
+        status: 'pending',
       },
     ])
     .select()
     .single();
 
   if (error) {
-    console.error('Ошибка при отправке мероприятия на модерацию:', error.message);
+    console.error('Ошибка при отправке заявки на мероприятие:', error.message);
     return null;
   }
 
@@ -46,20 +59,59 @@ export async function proposeExternalEvent(
 }
 
 /**
- * (Опционально) Получение всех мероприятий, ожидающих модерации.
- * Может пригодиться на странице модератора.
+ * 2. Получение всех заявок, ожидающих проверки модератора (status === 'pending')
  */
 export async function getPendingEvents(): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('events')
     .select('*')
     .eq('status', 'pending')
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false });
 
   if (error) {
-    console.error('Ошибка при загрузке мероприятий на модерации:', error.message);
+    console.error('Ошибка при загрузке новых заявок:', error.message);
     return [];
   }
 
   return (data ?? []) as EventItem[];
+}
+
+/**
+ * 3. Получение количества новых заявок (для отображения бейджа на кнопке «Новые заявки»)
+ */
+export async function getPendingEventsCount(): Promise<number> {
+  const { count, error } = await supabase
+    .from('events')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'pending');
+
+  if (error) {
+    console.error('Ошибка при подсчёте заявок:', error.message);
+    return 0;
+  }
+
+  return count ?? 0;
+}
+
+/**
+ * 4. Решение модератора: одобрить ('approved') или отклонить ('rejected') заявку
+ * После статуса 'approved' мероприятие автоматически появится в общей ленте
+ */
+export async function moderateEvent(
+  eventId: string,
+  decision: Extract<ModerationStatus, 'approved' | 'rejected'>
+): Promise<EventItem | null> {
+  const { data, error } = await supabase
+    .from('events')
+    .update({ status: decision })
+    .eq('id', eventId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Ошибка при обновлении статуса заявки:', error.message);
+    return null;
+  }
+
+  return data as EventItem;
 }
