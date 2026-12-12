@@ -10,15 +10,15 @@ export type RegistrationStatus = 'registered' | 'checked_in';
 
 export interface UserProfile {
   id: number;
-  username?: string | null;
-  display_name?: string | null;
-  bio?: string | null;
+  username: string | null;
   first_name: string;
+  display_name: string | null;
+  bio: string | null;
   university: string | null;
-  faculty?: string | null;
+  faculty: string | null;
   stack: string[] | null;
   role: UserRole | null;
-  created_at?: string | null;
+  created_at: string | null;
 }
 
 export interface EventItem {

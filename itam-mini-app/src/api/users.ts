@@ -72,10 +72,10 @@ export async function initTelegramUser(): Promise<UserProfile | null> {
     display_name: fullName || userData.username || 'Участник',
     bio: null,
     university: 'НИТУ МИСИС',
+    faculty: 'ИКН',
     role: 'student' as UserRole,
     stack: [] as string[],
   };
-
 
   const { data: createdUser, error: insertError } = await supabase
     .from('users')
