@@ -7,13 +7,13 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export interface Database {
   public: {
     Tables: {
-      users: {
+            users: {
         Row: {
           id: number;
           username: string | null;
+          first_name: string;
           display_name: string | null;
           bio: string | null;
-          first_name: string;
           university: string | null;
           faculty: string | null;
           stack: string[] | null;
@@ -24,6 +24,8 @@ export interface Database {
           id: number;
           username?: string | null;
           first_name: string;
+          display_name?: string | null;
+          bio?: string | null;
           university?: string | null;
           faculty?: string | null;
           stack?: string[] | null;
@@ -34,64 +36,12 @@ export interface Database {
           id?: number;
           username?: string | null;
           first_name?: string;
+          display_name?: string | null;
+          bio?: string | null;
           university?: string | null;
           faculty?: string | null;
           stack?: string[] | null;
           role?: UserRole | null;
-          created_at?: string | null;
-        };
-        Relationships: [];
-      };
-            events: {
-        Row: {
-          id: string;
-          title: string;
-          description: string;
-          short_description: string | null;
-          image_url: string | null;
-          event_type: EventType;
-          university: string;
-          organizer: string;
-          duration_type: DurationType;
-          tags: string[] | null;
-          start_date: string;
-          location: string;
-          status: ModerationStatus | null;
-          created_by: number | null;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          title: string;
-          description: string;
-          short_description?: string | null;
-          image_url?: string | null;
-          event_type: EventType;
-          university: string;
-          organizer: string;
-          duration_type: DurationType;
-          tags?: string[] | null;
-          start_date: string;
-          location: string;
-          status?: ModerationStatus | null;
-          created_by?: number | null;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          title?: string;
-          description?: string;
-          short_description?: string | null;
-          image_url?: string | null;
-          event_type?: EventType;
-          university?: string;
-          organizer?: string;
-          duration_type?: DurationType;
-          tags?: string[] | null;
-          start_date?: string;
-          location?: string;
-          status?: ModerationStatus | null;
-          created_by?: number | null;
           created_at?: string | null;
         };
         Relationships: [];
