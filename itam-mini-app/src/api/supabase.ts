@@ -1,5 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
-import type { UserRole, EventType, DurationType, ModerationStatus, RegistrationStatus } from '../types';
+import type {
+  UserRole,
+  EventType,
+  DurationType,
+  ModerationStatus,
+  RegistrationStatus,
+} from '../types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -12,6 +18,8 @@ export interface Database {
           id: number;
           username: string | null;
           first_name: string;
+          display_name: string | null;
+          bio: string | null;
           university: string | null;
           faculty: string | null;
           stack: string[] | null;
@@ -22,6 +30,8 @@ export interface Database {
           id: number;
           username?: string | null;
           first_name: string;
+          display_name?: string | null;
+          bio?: string | null;
           university?: string | null;
           faculty?: string | null;
           stack?: string[] | null;
@@ -32,6 +42,8 @@ export interface Database {
           id?: number;
           username?: string | null;
           first_name?: string;
+          display_name?: string | null;
+          bio?: string | null;
           university?: string | null;
           faculty?: string | null;
           stack?: string[] | null;
@@ -40,7 +52,7 @@ export interface Database {
         };
         Relationships: [];
       };
-            events: {
+      events: {
         Row: {
           id: string;
           title: string;
@@ -94,7 +106,6 @@ export interface Database {
         };
         Relationships: [];
       };
-
       registrations: {
         Row: {
           id: string;
@@ -142,6 +153,6 @@ export interface Database {
 }
 
 export const supabase = createClient<Database>(
-  supabaseUrl || '',
-  supabaseAnonKey || ''
+  supabaseUrl || 'https://supabase.co',
+  supabaseAnonKey || 'placeholder-key'
 );

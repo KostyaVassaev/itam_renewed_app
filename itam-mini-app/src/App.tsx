@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { initTelegramUser } from './api/users';
 import { BottomTabBar, type TabId } from './components/BottomTabBar';
 import { FeedPage } from './pages/FeedPage';
+import { ProfilePage } from './pages/ProfilePage';
 import type { UserProfile } from './types';
 
 export function App() {
@@ -69,12 +70,7 @@ export function App() {
           )}
 
           {activeTab === 'profile' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Профиль</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Роль: <b>{user?.role || 'student'}</b> • Вуз: {user?.university || 'НИТУ МИСИС'}
-              </p>
-            </div>
+            <ProfilePage onUserUpdated={setUser} />
           )}
         </>
       )}
