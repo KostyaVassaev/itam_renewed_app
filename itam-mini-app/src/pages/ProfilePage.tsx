@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Check, Plus, Save, UserCheck } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { Check, ChevronDown, Plus, Save, UserCheck, X } from 'lucide-react';
 import {
   initTelegramUser,
   updateUserProfile,
@@ -29,7 +29,6 @@ const PRESET_SKILLS = [
 ];
 
 interface ProfilePageProps {
-  /** Опционально: передаём актуальный профиль наверх в App.tsx после смены роли */
   onUserUpdated?: (updatedUser: UserProfile) => void;
 }
 
@@ -39,12 +38,14 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
 
-  // Редактируемые поля
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
-  const [customSkill, setCustomSkill] = useState('');
   const [faculty, setFaculty] = useState('');
+
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [skillSearch, setSkillSearch] = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function loadProfile() {
@@ -63,6 +64,19 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
     loadProfile();
   }, []);
 
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const toggleSkill = (skill: string) => {
     setSelectedSkills((prev) =>
       prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]
@@ -70,13 +84,17 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
   };
 
   const handleAddCustomSkill = () => {
-    const trimmed = customSkill.trim();
+    const trimmed = skillSearch.trim();
     if (!trimmed) return;
     if (!selectedSkills.includes(trimmed)) {
       setSelectedSkills((prev) => [...prev, trimmed]);
     }
-    setCustomSkill('');
+    setSkillSearch('');
   };
+
+  const filteredSkills = PRESET_SKILLS.filter((skill) =>
+    skill.toLowerCase().includes(skillSearch.toLowerCase())
+  );
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,7 +153,6 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
         )}
       </div>
 
-      {/* Уведомление об успешном сохранении */}
       {savedToast && (
         <div className="mb-4 flex items-center gap-2 rounded-2xl bg-green-100 px-4 py-2.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-200">
           <Check size={16} /> Профиль успешно сохранён!
@@ -143,7 +160,6 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
       )}
 
       <form onSubmit={handleSaveProfile} className="space-y-4">
-        {/* 1. Отображаемое имя / Никнейм */}
         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <label className="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">
             Отображаемое имя или никнейм
@@ -168,59 +184,112 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
           />
         </div>
 
-        {/* 2. Умения и стек */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div
+          ref={dropdownRef}
+          className="relative rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        >
           <label className="mb-2 block text-xs font-semibold text-gray-700 dark:text-gray-300">
-            Умения и технологии ({selectedSkills.length})
+            Умения и технологии
           </label>
 
-          {/* Чипсы выбора */}
-          <div className="flex flex-wrap gap-1.5">
-            {PRESET_SKILLS.map((skill) => {
-              const active = selectedSkills.includes(skill);
-              return (
-                <button
+          {selectedSkills.length > 0 && (
+            <div className="mb-2.5 flex flex-wrap gap-1.5">
+              {selectedSkills.map((skill) => (
+                <span
                   key={skill}
-                  type="button"
-                  onClick={() => toggleSkill(skill)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                    active
-                      ? 'bg-violet-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-gray-300'
-                  }`}
+                  className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
                 >
                   {skill}
-                </button>
-              );
-            })}
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleSkill(skill)}
+                    className="rounded-full p-0.5 hover:bg-violet-200 dark:hover:bg-violet-800"
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
 
-          {/* Добавить свой навык, если его нет в списке */}
-          <div className="mt-3 flex gap-2">
-            <input
-              type="text"
-              value={customSkill}
-              onChange={(e) => setCustomSkill(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddCustomSkill();
-                }
-              }}
-              placeholder="Свой навык (например, Docker)"
-              className="flex-1 rounded-xl border border-gray-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-800"
+          <button
+            type="button"
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            className="flex w-full items-center justify-between rounded-xl border border-gray-200 bg-slate-50 px-3.5 py-2.5 text-left text-sm text-gray-700 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-gray-200"
+          >
+            <span>
+              {selectedSkills.length > 0
+                ? `Выбрано навыков: ${selectedSkills.length}`
+                : 'Выберите умения из списка...'}
+            </span>
+            <ChevronDown
+              size={16}
+              className={`text-gray-400 transition-transform ${
+                isDropdownOpen ? 'rotate-180' : ''
+              }`}
             />
-            <button
-              type="button"
-              onClick={handleAddCustomSkill}
-              className="flex items-center gap-1 rounded-xl bg-violet-100 px-3 py-2 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
-            >
-              <Plus size={14} /> Добавить
-            </button>
-          </div>
+          </button>
+
+          {isDropdownOpen && (
+            <div className="mt-2 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
+              <div className="mb-2 flex gap-1.5">
+                <input
+                  type="text"
+                  value={skillSearch}
+                  onChange={(e) => setSkillSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCustomSkill();
+                    }
+                  }}
+                  placeholder="Поиск или свой навык..."
+                  className="flex-1 rounded-lg border border-gray-200 bg-slate-50 px-2.5 py-1.5 text-xs outline-none focus:border-violet-500 dark:border-zinc-600 dark:bg-zinc-900"
+                />
+                {skillSearch.trim() &&
+                  !PRESET_SKILLS.some(
+                    (s) => s.toLowerCase() === skillSearch.trim().toLowerCase()
+                  ) && (
+                    <button
+                      type="button"
+                      onClick={handleAddCustomSkill}
+                      className="flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1.5 text-xs font-medium text-white"
+                    >
+                      <Plus size={13} /> Добавить
+                    </button>
+                  )}
+              </div>
+
+              <div className="max-h-44 overflow-y-auto space-y-0.5">
+                {filteredSkills.length === 0 ? (
+                  <div className="py-2 text-center text-xs text-gray-400">
+                    Ничего не найдено — нажмите «Добавить» выше
+                  </div>
+                ) : (
+                  filteredSkills.map((skill) => {
+                    const isSelected = selectedSkills.includes(skill);
+                    return (
+                      <button
+                        key={skill}
+                        type="button"
+                        onClick={() => toggleSkill(skill)}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
+                          isSelected
+                            ? 'bg-violet-50 font-semibold text-violet-700 dark:bg-violet-900/30 dark:text-violet-300'
+                            : 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-zinc-700'
+                        }`}
+                      >
+                        <span>{skill}</span>
+                        {isSelected && <Check size={14} className="text-violet-600" />}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* 3. Описание («О себе») */}
         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <label className="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">
             О себе и опыте
@@ -234,7 +303,6 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
           />
         </div>
 
-        {/* Кнопка сохранения */}
         <button
           type="submit"
           disabled={saving}
@@ -245,7 +313,6 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
         </button>
       </form>
 
-      {/* 4. Переключатель роли (для демо и модераторов) */}
       <div className="mt-6 rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 p-4 dark:border-violet-800 dark:bg-zinc-900/60">
         <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300">
           <UserCheck size={15} /> Режим аккаунта (переключатель ролей)
