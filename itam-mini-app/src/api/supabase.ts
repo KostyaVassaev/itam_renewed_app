@@ -40,11 +40,13 @@ export interface Database {
         };
         Relationships: [];
       };
-      events: {
+            events: {
         Row: {
           id: string;
           title: string;
           description: string;
+          short_description: string | null;
+          image_url: string | null;
           event_type: EventType;
           university: string;
           organizer: string;
@@ -60,6 +62,8 @@ export interface Database {
           id?: string;
           title: string;
           description: string;
+          short_description?: string | null;
+          image_url?: string | null;
           event_type: EventType;
           university: string;
           organizer: string;
@@ -75,6 +79,8 @@ export interface Database {
           id?: string;
           title?: string;
           description?: string;
+          short_description?: string | null;
+          image_url?: string | null;
           event_type?: EventType;
           university?: string;
           organizer?: string;
@@ -88,6 +94,7 @@ export interface Database {
         };
         Relationships: [];
       };
+
       registrations: {
         Row: {
           id: string;
