@@ -5,6 +5,7 @@ import { TeamFinderTab } from './components/TeamFinderTab';
 import { FeedPage } from './pages/FeedPage';
 import { ProfilePage } from './pages/ProfilePage';
 import type { UserProfile } from './types';
+import { MyActivityPage } from './pages/MyActivityPage';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('feed');
@@ -56,11 +57,9 @@ export function App() {
             <FeedPage onOpenDetails={handleOpenEvent} />
           )}
 
+          {/* ИСПРАВЛЕНО: убрана лишняя заглушка */}
           {activeTab === 'my' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Моё (Записи, Чекин и Курсы)</h1>
-              <p className="text-sm text-gray-500 mt-1">Здесь будут ваши записи, кнопка чекина и домашки.</p>
-            </div>
+             <MyActivityPage />
           )}
 
           {activeTab === 'team' && (
