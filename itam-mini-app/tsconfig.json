@@ -3,11 +3,7 @@
   "references": [
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" }
-<<<<<<< HEAD
-  ]
-=======
   ],
   "jsx": "react-jsx",
   "types": ["vite/client"]
->>>>>>> origin/main
 }
