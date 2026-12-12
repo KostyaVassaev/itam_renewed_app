@@ -11,6 +11,8 @@ export interface Database {
         Row: {
           id: number;
           username: string | null;
+          display_name: string | null;
+          bio: string | null;
           first_name: string;
           university: string | null;
           faculty: string | null;
