@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { initTelegramUser } from './api/users';
 import { AppHeader } from './components/AppHeader';
-import { BottomTabBar, type TabId } from './components/BottomTabBar';
 import { GlobalSearch } from './components/GlobalSearch';
+import { BottomTabBar, type TabId } from './components/BottomTabBar';
 import { FeedPage } from './pages/FeedPage';
 import type { UserProfile } from './types';
 
@@ -26,6 +26,7 @@ export function App() {
     });
   }, []);
 
+  // Открытие страницы конкретного мероприятия поверх текущей вкладки
   const handleOpenEvent = (eventId: string) => {
     setSelectedEventId(eventId);
   };

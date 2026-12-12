@@ -6,14 +6,19 @@ import type { EventItem, EventType } from '../types';
 
 interface FeedPageProps {
   onOpenDetails: (eventId: string) => void;
-  onOpenSearch?: () => void;
+  onOpenSearch: () => void;
 }
 
-export function FeedPage({ onOpenDetails, onOpenSearch }: FeedPageProps) {
+export function FeedPage({ onOpenSearch, onOpenDetails }: FeedPageProps) {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [search, setSearch] = useState('');
   const [activeType, setActiveType] = useState<EventType | 'all'>('all');
+  const [isDark, setIsDark] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+  }, [isDark]);
 
   useEffect(() => {
     async function load() {
@@ -29,19 +34,33 @@ export function FeedPage({ onOpenDetails, onOpenSearch }: FeedPageProps) {
   const otherEvents = events.slice(1);
 
   return (
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-gray-900 dark:text-white">
+    {/* 1. Верхняя шапка */}
+    <header className="flex items-center justify-between px-4 pt-3 pb-2">
+      <div className="flex items-center gap-2">
+        <span className="rounded-lg bg-violet-600 px-2 py-0.5 text-xs font-bold text-white">
+          ITAM
+        </span>
+        <span className="font-semibold text-sm">Community</span>
+      </div>
+      <button
+        onClick={() => setIsDark(!isDark)}
+        className="rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1 text-xs font-medium"
+      >
+        {isDark ? 'Светлая' : 'Тёмная'}
+      </button>
+    </header>
+
     <main className="px-4 pt-1 pb-4">
-      {/* Заголовок и подзаголовок */}
+      {/* 2. Заголовок и подзаголовок */}
       <h1 className="text-2xl font-extrabold mt-1">Мероприятия</h1>
       <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
         Хакатоны и курсы ITAM и партнёрских вузов
       </p>
 
-      {/* Поле поиска */}
+      {/* 3. Глобальный поиск */}
       <div className="relative mb-3">
-        <Search
-          size={16}
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-        />
+        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
         <input
           type="text"
           value={search}
@@ -52,7 +71,7 @@ export function FeedPage({ onOpenDetails, onOpenSearch }: FeedPageProps) {
         />
       </div>
 
-      {/* Чипсы-фильтры */}
+      {/* 4. Чипсы-фильтры */}
       <div className="flex gap-2 overflow-x-auto pb-3 no-scrollbar">
         {[
           { id: 'all', label: 'Все события' },
@@ -74,7 +93,7 @@ export function FeedPage({ onOpenDetails, onOpenSearch }: FeedPageProps) {
         ))}
       </div>
 
-      {/* Контент ленты */}
+      {/* 5. Контент ленты */}
       {loading ? (
         <div className="py-10 text-center text-sm text-gray-400">Загрузка...</div>
       ) : events.length === 0 ? (
@@ -84,12 +103,8 @@ export function FeedPage({ onOpenDetails, onOpenSearch }: FeedPageProps) {
       ) : (
         <div className="space-y-3">
           {featuredEvent && (
-            <EventCard
-              event={featuredEvent}
-              onOpenDetails={onOpenDetails}
-            />
+            <EventCard event={featuredEvent} onOpenDetails={onOpenDetails} />
           )}
-
           {otherEvents.map((ev) => (
             <div
               key={ev.id}
@@ -115,5 +130,6 @@ export function FeedPage({ onOpenDetails, onOpenSearch }: FeedPageProps) {
         </div>
       )}
     </main>
+  </div>
   );
 }

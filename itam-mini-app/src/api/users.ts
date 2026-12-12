@@ -69,7 +69,10 @@ export async function initTelegramUser(): Promise<UserProfile | null> {
     id: userData.id,
     username: userData.username ?? null,
     first_name: fullName,
+    display_name: fullName || userData.username || 'Участник',
+    bio: null,
     university: 'НИТУ МИСИС',
+    faculty: 'ИКН',
     role: 'student' as UserRole,
     stack: [] as string[],
   };
@@ -115,7 +118,9 @@ export async function updateUserRole(
  */
 export async function updateUserProfile(
   userId: number,
-  updates: Partial<Pick<UserProfile, 'university' | 'faculty' | 'stack'>>
+  updates: Partial<
+    Pick<UserProfile, 'display_name' | 'bio' | 'university' | 'faculty' | 'stack'>
+  >
 ): Promise<UserProfile | null> {
   const { data, error } = await supabase
     .from('users')
