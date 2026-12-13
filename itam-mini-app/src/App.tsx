@@ -4,13 +4,18 @@ import { AppHeader } from './components/AppHeader';
 import { GlobalSearch } from './components/GlobalSearch';
 import { BottomTabBar, type TabId } from './components/BottomTabBar';
 import { FeedPage } from './pages/FeedPage';
+import { HomePage } from './pages/HomePage';
+import { ProposeEventPage } from './pages/ProposeEventPage';
+import { EventDetailsPage } from './pages/EventDetailsPage';
+import { ProfilePage } from './pages/ProfilePage';
 import type { UserProfile } from './types';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('feed');
+  const [activeTab, setActiveTab] = useState<TabId>('home');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [showProposeEvent, setShowProposeEvent] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
     return localStorage.getItem('itam-theme') === 'dark';
   });
@@ -26,7 +31,6 @@ export function App() {
     });
   }, []);
 
-  // Открытие страницы конкретного мероприятия поверх текущей вкладки
   const handleOpenEvent = (eventId: string) => {
     setSelectedEventId(eventId);
   };
@@ -34,6 +38,10 @@ export function App() {
   const handleBack = () => {
     if (selectedEventId) {
       setSelectedEventId(null);
+      return;
+    }
+    if (showProposeEvent) {
+      setShowProposeEvent(false);
       return;
     }
     if (isSearchOpen) {
@@ -46,28 +54,29 @@ export function App() {
       <AppHeader
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
-        showBack={Boolean(selectedEventId || isSearchOpen)}
+        showBack={Boolean(selectedEventId || isSearchOpen || showProposeEvent)}
         onBack={handleBack}
       />
 
       {selectedEventId ? (
-        <div className="p-4">
-          <div className="rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-            <h2 className="text-lg font-bold">Детали мероприятия</h2>
-            <p className="text-xs text-gray-500 mt-1">ID: {selectedEventId}</p>
-          </div>
-        </div>
+        <EventDetailsPage
+          eventId={selectedEventId}
+          currentUser={user}
+          onBack={() => setSelectedEventId(null)}
+          onSelectOtherEvent={(newId) => setSelectedEventId(newId)}
+        />
+      ) : showProposeEvent ? (
+        <ProposeEventPage onBack={() => setShowProposeEvent(false)} />
       ) : isSearchOpen ? (
         <GlobalSearch onOpenDetails={handleOpenEvent} />
       ) : (
         <>
           {activeTab === 'home' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Главная (Сервисы ITAM)</h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Привет, {user?.first_name || 'студент'}! Ссылки на менторство, базу знаний и ближайшие события.
-              </p>
-            </div>
+            <HomePage
+              user={user}
+              onOpenEvent={handleOpenEvent}
+              onOpenProposeEvent={() => setShowProposeEvent(true)}
+            />
           )}
 
           {activeTab === 'feed' && (
@@ -96,12 +105,7 @@ export function App() {
           )}
 
           {activeTab === 'profile' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Профиль</h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Роль: <b>{user?.role || 'student'}</b> • Вуз: {user?.university || 'НИТУ МИСИС'}
-              </p>
-            </div>
+            <ProfilePage onUserUpdated={setUser} />
           )}
         </>
       )}
@@ -111,6 +115,7 @@ export function App() {
         onChangeTab={(tab) => {
           setSelectedEventId(null);
           setIsSearchOpen(false);
+          setShowProposeEvent(false);
           setActiveTab(tab);
         }}
       />
