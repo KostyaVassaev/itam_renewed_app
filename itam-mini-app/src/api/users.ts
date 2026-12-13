@@ -1,39 +1,96 @@
 import { supabase } from './supabase';
 import type { UserProfile, UserRole } from '../types';
 
-// Расширяем глобальный объект window для доступа к Telegram WebApp SDK
+interface TelegramUserPayload {
+  id: number;
+  first_name: string;
+  last_name?: string;
+  username?: string;
+}
+
 declare global {
   interface Window {
     Telegram?: {
       WebApp?: {
+        ready?: () => void;
+        expand?: () => void;
+        initData?: string;
         initDataUnsafe?: {
-          user?: {
-            id: number;
-            first_name: string;
-            last_name?: string;
-            username?: string;
-          };
+          user?: TelegramUserPayload;
         };
       };
     };
   }
 }
 
-/**
- * Получает профиль текущего пользователя из БД по Telegram ID.
- * Если пользователь зашёл впервые — автоматически создаёт запись в таблице users.
- */
+function parseUserFromInitData(rawInitData: string): TelegramUserPayload | null {
+  try {
+    const params = new URLSearchParams(rawInitData);
+    const userJson = params.get('user');
+    if (!userJson) return null;
+    const parsed = JSON.parse(userJson) as TelegramUserPayload;
+    return typeof parsed?.id === 'number' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractTelegramUser(): TelegramUserPayload | null {
+  const webApp = window.Telegram?.WebApp;
+  webApp?.ready?.();
+
+  if (webApp?.initDataUnsafe?.user?.id) {
+    return webApp.initDataUnsafe.user;
+  }
+
+  if (webApp?.initData) {
+    const fromInitData = parseUserFromInitData(webApp.initData);
+    if (fromInitData) return fromInitData;
+  }
+
+  const hashRaw = window.location.hash.replace(/^#/, '');
+  const searchRaw = window.location.search.replace(/^\?/, '');
+  for (const raw of [hashRaw, searchRaw]) {
+    if (!raw) continue;
+    const outer = new URLSearchParams(raw);
+    const tgData = outer.get('tgWebAppData');
+    if (tgData) {
+      const fromUrl = parseUserFromInitData(tgData);
+      if (fromUrl) return fromUrl;
+    }
+  }
+
+  return null;
+}
+
+function isLocalDevBrowser(): boolean {
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1';
+}
+
 export async function initTelegramUser(): Promise<UserProfile | null> {
-  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  let tgUser = extractTelegramUser();
 
-  // Если открыли приложение в обычном браузере (не внутри Telegram) — используем тестового юзера для разработки
-  const userData = tgUser ?? {
-    id: 999999999,
-    first_name: 'Тестовый Студент',
-    username: 'test_misis_student',
-  };
+  if (!tgUser) {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    tgUser = extractTelegramUser();
+  }
 
-  // 1. Проверяем, есть ли пользователь уже в базе
+  const userData: TelegramUserPayload | null =
+    tgUser ??
+    (isLocalDevBrowser()
+      ? {
+          id: 999999999,
+          first_name: 'Тестовый Студент',
+          username: 'test_misis_student',
+        }
+      : null);
+
+  if (!userData) {
+    console.warn('Telegram user ID не передан — откройте Mini App через кнопку бота.');
+    return null;
+  }
+
   const { data: existingUser, error: fetchError } = await supabase
     .from('users')
     .select('*')
@@ -45,8 +102,7 @@ export async function initTelegramUser(): Promise<UserProfile | null> {
     return null;
   }
 
-    if (existingUser) {
-    // Если пользователь сменил @username в Telegram — тихо обновляем его в БД
+  if (existingUser) {
     const currentUsername = userData.username ?? null;
     if (existingUser.username !== currentUsername) {
       const { data: updated } = await supabase
@@ -60,7 +116,6 @@ export async function initTelegramUser(): Promise<UserProfile | null> {
     return existingUser as UserProfile;
   }
 
-  // 2. Если пользователя нет — создаём новый профиль со стандартной ролью 'student'
   const fullName = [userData.first_name, userData.last_name]
     .filter(Boolean)
     .join(' ');
@@ -68,7 +123,7 @@ export async function initTelegramUser(): Promise<UserProfile | null> {
   const newUserPayload = {
     id: userData.id,
     username: userData.username ?? null,
-    first_name: fullName,
+    first_name: fullName || 'Студент',
     display_name: fullName || userData.username || 'Участник',
     bio: null,
     university: 'НИТУ МИСИС',
@@ -91,9 +146,6 @@ export async function initTelegramUser(): Promise<UserProfile | null> {
   return createdUser as UserProfile;
 }
 
-/**
- * Переключение роли пользователя (Участник <-> Модератор) для демо и администрирования
- */
 export async function updateUserRole(
   userId: number,
   newRole: UserRole
@@ -113,9 +165,6 @@ export async function updateUserRole(
   return data as UserProfile;
 }
 
-/**
- * Обновление факультета и стека навыков студента в профиле
- */
 export async function updateUserProfile(
   userId: number,
   updates: Partial<
