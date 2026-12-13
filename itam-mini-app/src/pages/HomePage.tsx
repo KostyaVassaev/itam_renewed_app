@@ -181,7 +181,7 @@ export function HomePage({ user, onOpenEvent, onOpenProposeEvent }: HomePageProp
               <div 
                 key={ev.id} 
                 onClick={() => onOpenEvent(ev.id)}
-                className="min-w-[240px] snap-center rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-sm cursor-pointer hover:border-violet-300 dark:hover:border-violet-700 transition-colors"
+                className="min-w-60 snap-center rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-sm cursor-pointer hover:border-violet-300 dark:hover:border-violet-700 transition-colors"
               >
                 <div className="text-xs font-medium text-violet-600 dark:text-violet-400 mb-1 uppercase tracking-wider">
                   {ev.event_type || 'Событие'}
