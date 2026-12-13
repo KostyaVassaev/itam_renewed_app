@@ -1,102 +1,235 @@
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { getMyRegistrations, checkInToEvent } from '../api/registrations';
-import { getRecommendedEvents } from '../api/events';
-import type { RegistrationItem, EventItem } from '../types';
-import { ActivityCard } from '../components/ActivityCard';
-import { CourseTracker } from '../components/CourseTracker';
-import { EventCard } from '../components/EventCard';
+import {
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  MapPin,
+} from 'lucide-react';
+import {
+  checkInToEvent,
+  getMyCoursesWithHomeworks,
+  getMyRegistrations,
+  type UserCourseProgress,
+} from '../api/registrations';
+import type { RegistrationItem, UserProfile } from '../types';
 
-export function MyActivityPage() {
+interface MyActivityPageProps {
+  currentUser: UserProfile | null;
+  onOpenEvent: (eventId: string) => void;
+  onGoToFeed: () => void;
+}
+
+const HOMEWORK_STATUS_LABEL = {
+  done: 'Сдано',
+  in_review: 'На проверке',
+  todo: 'К выполнению',
+} as const;
+
+const HOMEWORK_STATUS_CLASS = {
+  done: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+  in_review:
+    'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+  todo: 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300',
+} as const;
+
+export function MyActivityPage({
+  currentUser,
+  onOpenEvent,
+  onGoToFeed,
+}: MyActivityPageProps) {
   const [registrations, setRegistrations] = useState<RegistrationItem[]>([]);
-  const [recommended, setRecommended] = useState<EventItem[]>([]);
+  const [courses, setCourses] = useState<UserCourseProgress[]>([]);
   const [loading, setLoading] = useState(true);
+  const [checkingInId, setCheckingInId] = useState<string | null>(null);
 
-  // Загрузка записей пользователя
   useEffect(() => {
     async function load() {
-      setLoading(true);
-      // userId временно захардкожен — замените на реальный ID из контекста авторизации
-      const regs = await getMyRegistrations(1);
-      setRegistrations(regs);
-
-      // Рекомендации строим на основе первого мероприятия пользователя
-      if (regs.length > 0 && regs[0].events) {
-        const recs = await getRecommendedEvents(regs[0].events, 3);
-        setRecommended(recs);
+      if (!currentUser?.id) {
+        setLoading(false);
+        return;
       }
+
+      setLoading(true);
+      const [regsData, coursesData] = await Promise.all([
+        getMyRegistrations(currentUser.id),
+        getMyCoursesWithHomeworks(currentUser.id),
+      ]);
+      setRegistrations(regsData);
+      setCourses(coursesData);
       setLoading(false);
     }
-    load();
-  }, []);
 
-  // Обработчик чекина
+    load();
+  }, [currentUser?.id]);
+
   const handleCheckIn = async (eventId: string) => {
-    // userId также замените на актуальный
-    const updated = await checkInToEvent(1, eventId);
+    if (!currentUser?.id) return;
+    setCheckingInId(eventId);
+    const updated = await checkInToEvent(currentUser.id, eventId);
     if (updated) {
       setRegistrations((prev) =>
-        prev.map((r) =>
-          r.event_id === eventId ? { ...r, status: 'checked_in' as const } : r,
-        ),
+        prev.map((item) =>
+          item.event_id === eventId ? { ...item, status: 'checked_in' } : item
+        )
       );
+      const refreshedCourses = await getMyCoursesWithHomeworks(currentUser.id);
+      setCourses(refreshedCourses);
     }
+    setCheckingInId(null);
   };
 
   if (loading) {
-    return <p className="p-4 text-center text-sm text-gray-500">Загрузка…</p>;
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center text-sm text-gray-400">
+        Загрузка...
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6 p-4">
-      {/* 1. Активные записи с чекином */}
-      <section>
-        <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-zinc-100">
-          Мои записи
-        </h2>
-        {registrations.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-zinc-400">
-            Вы пока никуда не записались.
+    <div className="space-y-6 px-4 pt-3 pb-24">
+      <div>
+        <h1 className="text-2xl font-extrabold">Моё</h1>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Ваши записи, быстрый чекин и прогресс по курсам
+        </p>
+      </div>
+
+      {registrations.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-6 text-center dark:border-zinc-700 dark:bg-zinc-900">
+          <p className="text-sm font-semibold">Вы пока никуда не записались</p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            Выберите хакатон, кейс-чемпионат или курс в ленте.
           </p>
-        ) : (
-          <div className="space-y-3">
-            {registrations.map((reg) => (
-              <ActivityCard
-                key={reg.id}
-                registration={reg}
-                onCheckIn={handleCheckIn}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+          <button
+            type="button"
+            onClick={onGoToFeed}
+            className="mt-4 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-700"
+          >
+            Перейти в ленту
+          </button>
+        </div>
+      ) : (
+        <>
+          <section className="space-y-3">
+            <h2 className="text-base font-bold">Мои записи и чекин</h2>
+            {registrations.map((reg) => {
+              const ev = reg.events;
+              if (!ev) return null;
 
-      {/* 2. Трекер курсов и домашних заданий */}
-      <section>
-        <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-zinc-100">
-          Курсы и ДЗ
-        </h2>
-        <CourseTracker />
-      </section>
+              return (
+                <div
+                  key={reg.id}
+                  className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpenEvent(ev.id)}
+                    className="flex w-full items-start justify-between gap-2 text-left"
+                  >
+                    <div>
+                      <div className="text-xs font-semibold text-violet-600 dark:text-violet-400">
+                        {ev.university}
+                      </div>
+                      <div className="text-sm font-bold leading-snug">
+                        {ev.title}
+                      </div>
+                    </div>
+                    <ChevronRight
+                      size={18}
+                      className="mt-1 shrink-0 text-gray-400"
+                    />
+                  </button>
 
-      {/* 3. Похожие события / Рекомендации */}
-      {recommended.length > 0 && (
-        <section>
-          <h2 className="mb-3 flex items-center gap-1 text-lg font-bold text-gray-900 dark:text-zinc-100">
-            <Sparkles size={18} className="text-violet-500" />
-            Похожие события
-          </h2>
-          <div className="space-y-3">
-            {recommended.map((ev) => (
-              <div
-                key={ev.id}
-                className="rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 shadow-sm"
-              >
-                <EventCard event={ev} onOpenDetails={() => {}} />
-              </div>
-            ))}
-          </div>
-        </section>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                    <span className="flex items-center gap-1">
+                      <Calendar size={13} />
+                      {new Date(ev.start_date).toLocaleDateString('ru-RU')}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <MapPin size={13} />
+                      {ev.location}
+                    </span>
+                  </div>
+
+                  <div className="mt-3">
+                    {reg.status === 'checked_in' ? (
+                      <div className="flex items-center justify-center gap-1.5 rounded-xl bg-green-100 py-2 text-xs font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-200">
+                        <CheckCircle2 size={15} /> Вы отметились
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={checkingInId === ev.id}
+                        onClick={() => handleCheckIn(ev.id)}
+                        className="w-full rounded-xl bg-emerald-600 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        {checkingInId === ev.id
+                          ? 'Отмечаем...'
+                          : 'Я на месте (Чекин)'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+
+          {courses.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="flex items-center gap-1.5 text-base font-bold">
+                <BookOpen size={17} className="text-violet-600" />
+                Мои курсы и домашки
+              </h2>
+
+              {courses.map((item) => (
+                <div
+                  key={item.registrationId}
+                  className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onOpenEvent(item.course.id)}
+                      className="text-left text-sm font-bold hover:text-violet-600"
+                    >
+                      {item.course.title}
+                    </button>
+                    <span className="text-xs font-semibold text-violet-600">
+                      {item.progressPercent}%
+                    </span>
+                  </div>
+
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800">
+                    <div
+                      className="h-full rounded-full bg-violet-600 transition-all"
+                      style={{ width: `${item.progressPercent}%` }}
+                    />
+                  </div>
+
+                  <div className="mt-3 space-y-2">
+                    {item.homeworks.map((hw) => (
+                      <div
+                        key={hw.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-zinc-800/70"
+                      >
+                        <span className="text-gray-700 dark:text-gray-200">
+                          {hw.title}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${HOMEWORK_STATUS_CLASS[hw.status]}`}
+                        >
+                          {HOMEWORK_STATUS_LABEL[hw.status]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+        </>
       )}
     </div>
   );

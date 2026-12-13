@@ -3,10 +3,12 @@ import { initTelegramUser } from './api/users';
 import { AppHeader } from './components/AppHeader';
 import { GlobalSearch } from './components/GlobalSearch';
 import { BottomTabBar, type TabId } from './components/BottomTabBar';
+import { TeamFinderTab } from './components/TeamFinderTab';
 import { FeedPage } from './pages/FeedPage';
 import { HomePage } from './pages/HomePage';
 import { ProposeEventPage } from './pages/ProposeEventPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
+import { MyActivityPage } from './pages/MyActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
 import type { UserProfile } from './types';
 
@@ -87,20 +89,20 @@ export function App() {
           )}
 
           {activeTab === 'my' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Моё (Записи, Чекин и Курсы)</h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Здесь будут ваши записи, кнопка чекина и домашки.
-              </p>
-            </div>
+            <MyActivityPage
+              currentUser={user}
+              onOpenEvent={handleOpenEvent}
+              onGoToFeed={() => setActiveTab('feed')}
+            />
           )}
 
           {activeTab === 'team' && (
-            <div className="p-4">
-              <h1 className="text-xl font-bold">Команда (TeamFinder)</h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Поиск тиммейтов и публикация анкет.
+            <div className="px-4 pt-3 pb-24">
+              <h1 className="text-2xl font-extrabold">TeamFinder</h1>
+              <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">
+                Поиск тиммейтов на хакатоны и кейсы
               </p>
+              <TeamFinderTab currentUser={user} />
             </div>
           )}
 
