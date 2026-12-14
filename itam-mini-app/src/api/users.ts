@@ -17,6 +17,7 @@ declare global {
         initData?: string;
         initDataUnsafe?: {
           user?: TelegramUserPayload;
+          start_param?: string;
         };
       };
     };
@@ -184,4 +185,12 @@ export async function updateUserProfile(
   }
 
   return data as UserProfile;
+}
+
+export function getTelegramStartParam(): string | null {
+  const fromTg = window.Telegram?.WebApp?.initDataUnsafe?.start_param;
+  if (fromTg) return fromTg;
+
+  const params = new URLSearchParams(window.location.search);
+  return params.get('tgWebAppStartParam') || params.get('startapp');
 }

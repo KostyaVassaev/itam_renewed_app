@@ -69,6 +69,8 @@ export interface Database {
           status: ModerationStatus | null;
           created_by: number | null;
           created_at: string | null;
+          is_team_enabled?: boolean;
+          max_team_size?: number;
         };
         Insert: {
           id?: string;
@@ -86,6 +88,8 @@ export interface Database {
           status?: ModerationStatus | null;
           created_by?: number | null;
           created_at?: string | null;
+          is_team_enabled?: boolean;
+          max_team_size?: number;
         };
         Update: {
           id?: string;
@@ -103,6 +107,8 @@ export interface Database {
           status?: ModerationStatus | null;
           created_by?: number | null;
           created_at?: string | null;
+          is_team_enabled?: boolean;
+          max_team_size?: number;
         };
         Relationships: [];
       };
@@ -133,6 +139,87 @@ export interface Database {
           looking_for_team?: boolean | null;
           team_role_needed?: string | null;
           created_at?: string | null;
+        };
+        Relationships: [];
+      };
+      teams: {
+        Row: {
+          id: string;
+          event_id: string;
+          name: string;
+          description: string | null;
+          captain_id: number;
+          slot_roles: string[];
+          invite_code: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          name: string;
+          description?: string | null;
+          captain_id: number;
+          slot_roles?: string[];
+          invite_code?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          name?: string;
+          description?: string | null;
+          captain_id?: number;
+          slot_roles?: string[];
+          invite_code?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      team_members: {
+        Row: {
+          id: string;
+          team_id: string;
+          user_id: number;
+          role_class: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          team_id: string;
+          user_id: number;
+          role_class?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          team_id?: string;
+          user_id?: number;
+          role_class?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      team_invitations: {
+        Row: {
+          id: string;
+          team_id: string;
+          invited_user_id: number;
+          status: 'pending' | 'accepted' | 'declined';
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          team_id: string;
+          invited_user_id: number;
+          status?: 'pending' | 'accepted' | 'declined';
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          team_id?: string;
+          invited_user_id?: number;
+          status?: 'pending' | 'accepted' | 'declined';
+          created_at?: string;
         };
         Relationships: [];
       };

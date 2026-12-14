@@ -35,6 +35,8 @@ export interface EventItem {
   start_date: string;
   location: string;
   status: ModerationStatus;
+  is_team_enabled?: boolean;
+  max_team_size?: number;
   created_by?: number | null;
   created_at?: string | null;
 }
@@ -57,4 +59,35 @@ export interface EventFilters {
   duration: DurationType | 'all';
   eventType: EventType | 'all';
   tag: string | 'all';
+}
+
+export interface TeamMemberItem {
+  id: string;
+  team_id: string;
+  user_id: number;
+  role_class?: string | null;
+  created_at?: string;
+  users?: UserProfile;
+}
+
+export interface TeamItem {
+  id: string;
+  event_id: string;
+  name: string;
+  description?: string | null;
+  captain_id: number;
+  slot_roles: string[];
+  invite_code: string;
+  created_at?: string;
+  events?: EventItem;
+  team_members?: TeamMemberItem[];
+}
+
+export interface TeamInvitationItem {
+  id: string;
+  team_id: string;
+  invited_user_id: number;
+  status: 'pending' | 'accepted' | 'declined';
+  created_at?: string;
+  teams?: TeamItem;
 }
