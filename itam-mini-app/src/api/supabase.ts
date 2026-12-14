@@ -223,11 +223,34 @@ export interface Database {
         };
         Relationships: [];
       };
+      event_organizers: {
+        Row: {
+          id: string;
+          event_id: string;
+          user_id: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          user_id: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          user_id?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       course_homeworks: {
         Row: {
           id: string;
           event_id: string;
           title: string;
+          description: string | null;
+          attachment_url: string | null;
           deadline: string;
           created_by: number | null;
           created_at: string;
@@ -236,6 +259,8 @@ export interface Database {
           id?: string;
           event_id: string;
           title: string;
+          description?: string | null;
+          attachment_url?: string | null;
           deadline?: string;
           created_by?: number | null;
           created_at?: string;
@@ -244,6 +269,8 @@ export interface Database {
           id?: string;
           event_id?: string;
           title?: string;
+          description?: string | null;
+          attachment_url?: string | null;
           deadline?: string;
           created_by?: number | null;
           created_at?: string;
@@ -256,6 +283,8 @@ export interface Database {
           homework_id: string;
           user_id: number;
           status: 'done' | 'in_review' | 'todo';
+          answer_text: string | null;
+          answer_url: string | null;
           updated_at: string;
         };
         Insert: {
@@ -263,6 +292,8 @@ export interface Database {
           homework_id: string;
           user_id: number;
           status?: 'done' | 'in_review' | 'todo';
+          answer_text?: string | null;
+          answer_url?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -270,6 +301,8 @@ export interface Database {
           homework_id?: string;
           user_id?: number;
           status?: 'done' | 'in_review' | 'todo';
+          answer_text?: string | null;
+          answer_url?: string | null;
           updated_at?: string;
         };
         Relationships: [];
