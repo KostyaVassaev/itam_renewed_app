@@ -231,7 +231,7 @@ export function TeamFinderTab({ currentUser, eventId }: TeamFinderTabProps) {
 
   const handleCopyInviteLink = () => {
     if (!myTeam) return;
-    const botUsername = import.meta.env.VITE_BOT_USERNAME || 'itam_courses_bot';
+    const botUsername = import.meta.env.VITE_BOT_USERNAME || 'itamrenewed_bot';
     const link = `https://t.me/${botUsername}?startapp=team_${myTeam.invite_code}`;
     navigator.clipboard?.writeText(link);
     setCopiedLink(true);
