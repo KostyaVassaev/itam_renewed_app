@@ -13,8 +13,6 @@ import {
   checkInToEvent,
   getMyCoursesWithHomeworks,
   getMyRegistrations,
-  updateHomeworkStatus,
-  type HomeworkStatus,
   type UserCourseProgress,
 } from '../api/registrations';
 import type { RegistrationItem, UserProfile } from '../types';
@@ -22,6 +20,7 @@ import type { RegistrationItem, UserProfile } from '../types';
 interface MyActivityPageProps {
   currentUser: UserProfile | null;
   onOpenEvent: (eventId: string) => void;
+  onOpenHomework?: (homeworkId: string) => void;
   onGoToFeed: () => void;
 }
 
@@ -44,15 +43,10 @@ const EVENT_TYPE_LABEL: Record<string, string> = {
   meetup: 'Митап',
 };
 
-const NEXT_STATUS: Record<HomeworkStatus, HomeworkStatus> = {
-  todo: 'in_review',
-  in_review: 'done',
-  done: 'todo',
-};
-
 export function MyActivityPage({
   currentUser,
   onOpenEvent,
+  onOpenHomework,
   onGoToFeed,
 }: MyActivityPageProps) {
   const [registrations, setRegistrations] = useState<RegistrationItem[]>([]);
@@ -77,20 +71,6 @@ export function MyActivityPage({
     }
     load();
   }, [currentUser?.id]);
-
-  const handleToggleHomework = async (
-    homeworkId: string,
-    currentStatus: HomeworkStatus,
-    isCustom?: boolean
-  ) => {
-    if (!currentUser?.id || !isCustom) return;
-    const nextStatus = NEXT_STATUS[currentStatus];
-    const ok = await updateHomeworkStatus(homeworkId, currentUser.id, nextStatus);
-    if (ok) {
-      const refreshed = await getMyCoursesWithHomeworks(currentUser.id);
-      setCourses(refreshed);
-    }
-  };
 
   const handleCheckIn = async (eventId: string) => {
     if (!currentUser?.id) return;
@@ -321,7 +301,10 @@ export function MyActivityPage({
                         {item.homeworks.map((hw) => (
                           <div
                             key={hw.id}
-                            className="flex items-start justify-between gap-2 rounded-lg bg-white p-2.5 text-xs shadow-2xs dark:bg-zinc-900"
+                            onClick={() => hw.isCustom && onOpenHomework?.(hw.id)}
+                            className={`flex items-start justify-between gap-2 rounded-lg bg-white p-2.5 text-xs shadow-2xs dark:bg-zinc-900 ${
+                              hw.isCustom ? 'cursor-pointer transition hover:border-violet-400 hover:bg-violet-50/40 dark:hover:bg-zinc-800' : ''
+                            }`}
                           >
                             <div className="min-w-0 flex-1">
                               <p className="font-medium text-gray-800 dark:text-gray-200">
@@ -334,17 +317,12 @@ export function MyActivityPage({
                                 </p>
                               )}
                             </div>
-                            <button
-                              type="button"
-                              disabled={!hw.isCustom}
-                              onClick={() => handleToggleHomework(hw.id, hw.status, hw.isCustom)}
-                              title={hw.isCustom ? 'Нажмите, чтобы изменить статус' : 'Демо-задание'}
-                              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium transition ${
-                                hw.isCustom ? 'cursor-pointer hover:opacity-80' : 'cursor-default'
-                              } ${HOMEWORK_STATUS_CLASS[hw.status]}`}
+                            <span
+                              onClick={(e) => e.stopPropagation()}
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${HOMEWORK_STATUS_CLASS[hw.status]}`}
                             >
                               {HOMEWORK_STATUS_LABEL[hw.status]}
-                            </button>
+                            </span>
                           </div>
                         ))}
                       </div>
