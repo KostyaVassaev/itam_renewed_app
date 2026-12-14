@@ -6,6 +6,12 @@ import type {
   ModerationStatus,
 } from '../types';
 
+export interface DraftScheduleItem {
+  session_date: string;
+  time_range: string;
+  comment?: string;
+}
+
 export interface ProposeEventPayload {
   title: string;
   description: string;
@@ -18,15 +24,12 @@ export interface ProposeEventPayload {
   tags: string[];
   start_date: string;
   location: string;
-  is_team_enabled?: boolean;
-  max_team_size?: number;
   created_by?: number;
+  is_creditable?: boolean;
+  applicant_comment?: string;
+  schedules?: DraftScheduleItem[];
 }
 
-/**
- * 1. Подача заявки на новое мероприятие от любого пользователя
- * Сохраняется в таблицу events со статусом 'pending' (на проверке)
- */
 export async function proposeEvent(
   payload: ProposeEventPayload
 ): Promise<EventItem | null> {
@@ -46,23 +49,40 @@ export async function proposeEvent(
         start_date: payload.start_date,
         location: payload.location,
         created_by: payload.created_by ?? null,
+        is_creditable: payload.is_creditable ?? false,
+        applicant_comment: payload.applicant_comment?.trim() || null,
         status: 'pending',
       },
     ])
     .select()
     .single();
 
-  if (error) {
-    console.error('Ошибка при отправке заявки на мероприятие:', error.message);
+  if (error || !data) {
+    console.error('Ошибка при отправке заявки на мероприятие:', error?.message);
     return null;
   }
 
-  return data as EventItem;
+  const createdEvent = data as EventItem;
+
+  // Если заявитель добавил расписание занятий — сохраняем в event_schedules
+  if (payload.schedules && payload.schedules.length > 0) {
+    const rows = payload.schedules.map((s) => ({
+      event_id: createdEvent.id,
+      session_date: s.session_date,
+      time_range: s.time_range.trim(),
+      comment: s.comment?.trim() || null,
+    }));
+    const { error: schedError } = await supabase
+      .from('event_schedules')
+      .insert(rows);
+    if (schedError) {
+      console.error('Ошибка при сохранении расписания заявки:', schedError.message);
+    }
+  }
+
+  return createdEvent;
 }
 
-/**
- * 2. Получение всех заявок, ожидающих проверки модератора (status === 'pending')
- */
 export async function getPendingEvents(): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('events')
@@ -74,13 +94,9 @@ export async function getPendingEvents(): Promise<EventItem[]> {
     console.error('Ошибка при загрузке новых заявок:', error.message);
     return [];
   }
-
   return (data ?? []) as EventItem[];
 }
 
-/**
- * 3. Получение количества новых заявок (для отображения бейджа на кнопке «Новые заявки»)
- */
 export async function getPendingEventsCount(): Promise<number> {
   const { count, error } = await supabase
     .from('events')
@@ -91,20 +107,17 @@ export async function getPendingEventsCount(): Promise<number> {
     console.error('Ошибка при подсчёте заявок:', error.message);
     return 0;
   }
-
   return count ?? 0;
 }
 
-/**
- * 4. Решение модератора: одобрить ('approved') или отклонить ('rejected') заявку
- * После статуса 'approved' мероприятие автоматически появится в общей ленте
- */
 export async function moderateEvent(
   eventId: string,
   decision: Extract<ModerationStatus, 'approved' | 'rejected'>,
   teamSettings?: { is_team_enabled: boolean; max_team_size: number }
 ): Promise<EventItem | null> {
-  const updatePayload: Partial<Pick<EventItem, 'status' | 'is_team_enabled' | 'max_team_size'>> = {
+  const updatePayload: Partial<
+    Pick<EventItem, 'status' | 'is_team_enabled' | 'max_team_size'>
+  > = {
     status: decision,
     ...(teamSettings
       ? {
