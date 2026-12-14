@@ -142,21 +142,41 @@ export function TeamFinderTab({ currentUser, eventId }: TeamFinderTabProps) {
   };
 
   const handleFinishCreateTeam = async () => {
-    if (!currentUser || !createEventId || !teamName.trim()) return;
+    if (!currentUser) {
+      alert('Пользователь не авторизован. Перезагрузите Mini App.');
+      return;
+    }
+    if (!createEventId || !teamName.trim()) {
+      alert('Укажите название команды и мероприятие.');
+      return;
+    }
+
     setSubmitting(true);
-    const created = await createTeam({
-      eventId: createEventId,
-      name: teamName,
-      description: teamDesc,
-      captainId: currentUser.id,
-      slotRoles,
-    });
-    setSubmitting(false);
-    if (created) {
+    try {
+      const created = await createTeam({
+        eventId: createEventId,
+        name: teamName,
+        description: teamDesc,
+        captainId: currentUser.id,
+        slotRoles,
+      });
+
+      if (!created) {
+        alert(
+          'Не удалось создать команду. Проверьте, что в Supabase выполнены SQL-запросы для таблиц teams и team_members (отключён RLS).'
+        );
+        return;
+      }
+
       if (!eventId) setSelectedEventId(createEventId);
       setMyTeam(created);
       await reloadEventData(createEventId);
       setView('my_team');
+    } catch (err) {
+      console.error('Ошибка создания команды:', err);
+      alert('Ошибка при создании команды: ' + String(err));
+    } finally {
+      setSubmitting(false);
     }
   };
 
