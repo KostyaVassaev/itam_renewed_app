@@ -28,6 +28,12 @@ const PRESET_SKILLS = [
   'Analytics',
 ];
 
+const ALL_ROLE_OPTIONS: { id: UserRole; label: string }[] = [
+  { id: 'student', label: 'Участник' },
+  { id: 'moderator', label: 'Модератор' },
+  { id: 'organizator', label: 'Организатор' },
+];
+
 interface ProfilePageProps {
   onUserUpdated?: (updatedUser: UserProfile) => void;
 }
@@ -99,7 +105,6 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-
     setSaving(true);
     setSavedToast(false);
 
@@ -111,7 +116,6 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
     });
 
     setSaving(false);
-
     if (updated) {
       setUser(updated);
       onUserUpdated?.(updated);
@@ -136,6 +140,24 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
       </div>
     );
   }
+
+  // Определяем список ролей, доступных текущему пользователю
+  const availableUserRoles: UserRole[] =
+    user?.id === 999999999
+      ? ['student', 'moderator', 'organizator']
+      : Array.from(
+          new Set<UserRole>([
+            'student',
+            ...(user?.available_roles ?? []),
+            ...(user?.role ? [user.role] : []),
+          ])
+        );
+
+  // Показываем переключатель только если у пользователя есть роли кроме обычного студента
+  const canSwitchRoles = availableUserRoles.some((r) => r !== 'student');
+  const visibleRoleOptions = ALL_ROLE_OPTIONS.filter((opt) =>
+    availableUserRoles.includes(opt.id)
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 px-4 pt-4 pb-24 text-gray-900 dark:bg-zinc-950 dark:text-white">
@@ -260,7 +282,7 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
                   )}
               </div>
 
-              <div className="max-h-44 overflow-y-auto space-y-0.5">
+              <div className="max-h-44 space-y-0.5 overflow-y-auto">
                 {filteredSkills.length === 0 ? (
                   <div className="py-2 text-center text-xs text-gray-400">
                     Ничего не найдено — нажмите «Добавить» выше
@@ -313,33 +335,33 @@ export function ProfilePage({ onUserUpdated }: ProfilePageProps) {
         </button>
       </form>
 
-      <div className="mt-6 rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 p-4 dark:border-violet-800 dark:bg-zinc-900/60">
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300">
-          <UserCheck size={15} /> Режим аккаунта (переключатель ролей)
+      {canSwitchRoles && (
+        <div className="mt-6 rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 p-4 dark:border-violet-800 dark:bg-zinc-900/60">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300">
+            <UserCheck size={15} /> Режим аккаунта (переключатель ролей)
+          </div>
+          <div
+            className={`grid gap-2 ${
+              visibleRoleOptions.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+            }`}
+          >
+            {visibleRoleOptions.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleRoleChange(item.id)}
+                className={`rounded-xl py-2 text-xs font-medium transition ${
+                  user?.role === item.id
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'bg-white text-gray-600 dark:bg-zinc-800 dark:text-gray-300'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {(
-            [
-              { id: 'student', label: 'Участник' },
-              { id: 'moderator', label: 'Модератор' },
-              { id: 'organizator', label: 'Организатор' },
-            ] as { id: UserRole; label: string }[]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleRoleChange(item.id)}
-              className={`rounded-xl py-2 text-xs font-medium transition ${
-                user?.role === item.id
-                  ? 'bg-violet-600 text-white shadow-sm'
-                  : 'bg-white text-gray-600 dark:bg-zinc-800 dark:text-gray-300'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

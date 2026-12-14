@@ -17,8 +17,9 @@ export interface UserProfile {
   university: string | null;
   faculty: string | null;
   stack: string[] | null;
-  role: UserRole | null;
-  created_at: string | null;
+  role: UserRole;
+  available_roles?: UserRole[];
+  created_at?: string;
 }
 
 export interface EventItem {
