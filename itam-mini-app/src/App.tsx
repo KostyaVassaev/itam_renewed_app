@@ -11,6 +11,8 @@ import { EventDetailsPage } from './pages/EventDetailsPage';
 import { MyActivityPage } from './pages/MyActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
 import type { UserProfile } from './types';
+import { getTelegramStartParam } from './api/users';
+import { joinTeamByInviteCode } from './api/teams';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -21,6 +23,22 @@ export function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
     return localStorage.getItem('itam-theme') === 'dark';
   });
+
+  useEffect(() => {
+    if (!user) return;
+    const startParam = getTelegramStartParam();
+    if (startParam && startParam.startsWith('team_')) {
+      const inviteCode = startParam.replace('team_', '');
+      joinTeamByInviteCode(inviteCode, user.id).then((res) => {
+        if (res.ok) {
+          setActiveTab('team');
+        } else if (res.reason === 'not_registered' && res.eventId) {
+          // Пользователь не зарегистрирован на ивент -> открываем страницу мероприятия
+          setSelectedEventId(res.eventId);
+        }
+      });
+    }
+  }, [user]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
