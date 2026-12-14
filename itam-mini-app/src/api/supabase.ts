@@ -307,6 +307,54 @@ export interface Database {
         };
         Relationships: [];
       };
+      event_schedules: {
+        Row: {
+          id: string;
+          event_id: string;
+          session_date: string;
+          time_range: string;
+          comment: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          session_date: string;
+          time_range: string;
+          comment?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          session_date?: string;
+          time_range?: string;
+          comment?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      schedule_checkins: {
+        Row: {
+          id: string;
+          schedule_id: string;
+          user_id: number;
+          checked_in_at: string;
+        };
+        Insert: {
+          id?: string;
+          schedule_id: string;
+          user_id: number;
+          checked_in_at?: string;
+        };
+        Update: {
+          id?: string;
+          schedule_id?: string;
+          user_id?: number;
+          checked_in_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
