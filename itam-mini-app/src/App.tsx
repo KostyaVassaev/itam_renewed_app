@@ -110,7 +110,6 @@ export function App() {
         <HomeworkPage
           homeworkId={selectedHomeworkId}
           currentUser={user}
-          onBack={() => setSelectedHomeworkId(null)}
         />
       ) : selectedEventId ? (
         <EventDetailsPage
