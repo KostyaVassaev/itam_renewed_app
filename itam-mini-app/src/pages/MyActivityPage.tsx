@@ -25,6 +25,7 @@ interface MyActivityPageProps {
   currentUser: UserProfile | null;
   onOpenEvent: (eventId: string) => void;
   onOpenHomework?: (homeworkId: string) => void;
+  onOpenSession?: (scheduleId: string) => void;
   onGoToFeed: () => void;
 }
 
@@ -45,6 +46,7 @@ export function MyActivityPage({
   currentUser,
   onOpenEvent,
   onOpenHomework,
+  onOpenSession,
   onGoToFeed,
 }: MyActivityPageProps) {
   const [registrations, setRegistrations] = useState<RegistrationItem[]>([]);
@@ -213,46 +215,43 @@ export function MyActivityPage({
                       {eventSchedules.map((sess) => (
                         <div
                           key={sess.id}
-                          className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-2.5 text-xs dark:bg-zinc-800/70"
+                          onClick={() => onOpenSession?.(sess.id)}
+                          className="flex cursor-pointer items-center justify-between gap-2 rounded-xl bg-slate-50 p-2.5 text-xs transition hover:bg-violet-50/60 dark:bg-zinc-800/70 dark:hover:bg-zinc-800"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="font-semibold">
-                              {new Date(sess.session_date).toLocaleDateString(
-                                'ru-RU',
-                                {
-                                  day: 'numeric',
-                                  month: 'short',
-                                }
-                              )}{' '}
-                              •{' '}
-                              <span className="text-violet-600">
-                                {sess.time_range}
-                              </span>
+                              {new Date(sess.session_date).toLocaleDateString('ru-RU', {
+                                day: 'numeric',
+                                month: 'short',
+                              })}{' '}
+                              • <span className="text-violet-600">{sess.time_range}</span>
                             </div>
                             {sess.comment && (
-                              <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                              <p className="mt-0.5 line-clamp-1 text-[11px] text-gray-500 dark:text-gray-400">
                                 {sess.comment}
                               </p>
                             )}
                           </div>
-                          {sess.isCheckedIn ? (
-                            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-200">
-                              <CheckCircle2 size={13} /> Отмечен
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={checkingInId === sess.id}
-                              onClick={() =>
-                                handleCheckInSession(sess.id, ev.id)
-                              }
-                              className="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                            >
-                              {checkingInId === sess.id
-                                ? '...'
-                                : '📍 Чекин'}
-                            </button>
-                          )}
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex shrink-0 items-center gap-1.5"
+                          >
+                            {sess.isCheckedIn ? (
+                              <span className="flex items-center gap-1 rounded-lg bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-200">
+                                <CheckCircle2 size={13} /> Отмечен
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={checkingInId === sess.id}
+                                onClick={() => handleCheckInSession(sess.id, ev.id)}
+                                className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                {checkingInId === sess.id ? '...' : '📍 Чекин'}
+                              </button>
+                            )}
+                            <ChevronRight size={15} className="text-gray-400" />
+                          </div>
                         </div>
                       ))}
                     </div>

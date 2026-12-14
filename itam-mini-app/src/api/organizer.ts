@@ -34,6 +34,41 @@ export interface EventScheduleItem {
   isCheckedIn?: boolean;
 }
 
+export interface ScheduleSessionDetail extends EventScheduleItem {
+  events?: EventItem;
+}
+
+export async function getScheduleById(
+  scheduleId: string,
+  userId?: number
+): Promise<ScheduleSessionDetail | null> {
+  const { data, error } = await supabase
+    .from('event_schedules')
+    .select('*, events(*)')
+    .eq('id', scheduleId)
+    .maybeSingle();
+
+  if (error || !data) {
+    console.error('Ошибка при загрузке занятия:', error?.message);
+    return null;
+  }
+
+  const session = data as unknown as ScheduleSessionDetail;
+
+  if (userId) {
+    const { data: checkin } = await supabase
+      .from('schedule_checkins')
+      .select('id')
+      .eq('schedule_id', scheduleId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    session.isCheckedIn = Boolean(checkin);
+  }
+
+  return session;
+}
+
 export async function getOrganizerEvents(userId: number): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('event_organizers')

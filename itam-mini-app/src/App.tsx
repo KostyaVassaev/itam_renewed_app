@@ -13,6 +13,7 @@ import { MyActivityPage } from './pages/MyActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { EventsPageForEventer } from './pages/EventsPageForEventer';
 import { HomeworkPage } from './pages/HomeworkPage';
+import { SessionPage } from './pages/SessionPage';
 import type { UserProfile } from './types';
 
 export function App() {
@@ -20,6 +21,7 @@ export function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedHomeworkId, setSelectedHomeworkId] = useState<string | null>(null);
+  const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [showProposeEvent, setShowProposeEvent] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -82,6 +84,10 @@ export function App() {
       setSelectedHomeworkId(null);
       return;
     }
+    if (selectedScheduleId) {
+      setSelectedScheduleId(null);
+      return;
+    }
     if (selectedEventId) {
       setSelectedEventId(null);
       return;
@@ -101,11 +107,14 @@ export function App() {
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
         showBack={Boolean(
-          selectedHomeworkId || selectedEventId || isSearchOpen || showProposeEvent
+          selectedEventId ||
+            selectedHomeworkId ||
+            selectedScheduleId ||
+            isSearchOpen ||
+            showProposeEvent
         )}
         onBack={handleBack}
       />
-
       {selectedHomeworkId ? (
         <HomeworkPage
           homeworkId={selectedHomeworkId}
@@ -117,6 +126,15 @@ export function App() {
           currentUser={user}
           onBack={() => setSelectedEventId(null)}
           onSelectOtherEvent={(newId) => setSelectedEventId(newId)}
+        />
+      ) : selectedScheduleId ? (
+        <SessionPage
+          scheduleId={selectedScheduleId}
+          currentUser={user}
+          onOpenEvent={(evId) => {
+            setSelectedScheduleId(null);
+            setSelectedEventId(evId);
+          }}
         />
       ) : showProposeEvent ? (
         <ProposeEventPage onBack={() => setShowProposeEvent(false)} />
@@ -148,7 +166,8 @@ export function App() {
             <MyActivityPage
               currentUser={user}
               onOpenEvent={handleOpenEvent}
-              onOpenHomework={handleOpenHomework}
+              onOpenHomework={(hwId) => setSelectedHomeworkId(hwId)}
+              onOpenSession={(schedId) => setSelectedScheduleId(schedId)}
               onGoToFeed={() => setActiveTab('feed')}
             />
           )}
@@ -176,6 +195,7 @@ export function App() {
           setIsSearchOpen(false);
           setShowProposeEvent(false);
           setActiveTab(tab);
+          setSelectedScheduleId(null);
         }}
       />
     </div>
