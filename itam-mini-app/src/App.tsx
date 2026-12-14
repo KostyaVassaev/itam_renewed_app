@@ -7,7 +7,7 @@ import { BottomTabBar, type TabId } from './components/BottomTabBar';
 import { TeamFinderTab } from './components/TeamFinderTab';
 import { FeedPage } from './pages/FeedPage';
 import { HomePage } from './pages/HomePage';
-import { ProposeEventPage } from './pages/ProposeEventPage';
+import { EventRequestPage } from "./pages/EventRequestPage";
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { MyActivityPage } from './pages/MyActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -137,7 +137,7 @@ export function App() {
           }}
         />
       ) : showProposeEvent ? (
-        <ProposeEventPage onBack={() => setShowProposeEvent(false)} />
+        <EventRequestPage onBack={() => setShowProposeEvent(false)} />
       ) : isSearchOpen ? (
         <GlobalSearch onOpenDetails={handleOpenEvent} />
       ) : (
