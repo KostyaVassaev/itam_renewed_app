@@ -163,6 +163,7 @@ export async function approveApplicationWithEdits(
   edits: {
     title: string;
     description: string;
+    image_url?: string | null;
     tags: string[];
     is_creditable: boolean;
     is_team_enabled: boolean;
@@ -178,6 +179,7 @@ export async function approveApplicationWithEdits(
     .update({
       title: edits.title.trim(),
       description: edits.description.trim(),
+      image_url: edits.image_url?.trim() || null,
       tags: edits.tags,
       is_creditable: edits.is_creditable,
       is_team_enabled: edits.is_team_enabled,
