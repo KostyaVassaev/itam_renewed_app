@@ -39,15 +39,15 @@ export function EventDetailsPage({
   const [activeSubTab, setActiveSubTab] = useState<'info' | 'team'>('info');
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [modTeamEnabled, setModTeamEnabled] = useState(true);
+  const [modMaxTeamSize, setModMaxTeamSize] = useState(4);
 
   useEffect(() => {
     async function loadDetails() {
       setLoading(true);
       setActiveSubTab('info');
-
       const eventData = await getEventById(eventId);
       setEvent(eventData);
-
       if (eventData) {
         const [regData, recData] = await Promise.all([
           currentUser
@@ -58,10 +58,8 @@ export function EventDetailsPage({
         setRegistration(regData);
         setRecommendations(recData);
       }
-
       setLoading(false);
     }
-
     loadDetails();
   }, [eventId, currentUser]);
 
@@ -92,7 +90,13 @@ export function EventDetailsPage({
   const handleModeration = async (decision: 'approved' | 'rejected') => {
     if (!event) return;
     setActionLoading(true);
-    const updatedEvent = await moderateEvent(event.id, decision);
+    const updatedEvent = await moderateEvent(
+      event.id,
+      decision,
+      decision === 'approved'
+        ? { is_team_enabled: modTeamEnabled, max_team_size: modMaxTeamSize }
+        : undefined
+    );
     setActionLoading(false);
     if (updatedEvent) {
       onBack();
@@ -132,6 +136,11 @@ export function EventDetailsPage({
 
   const isPendingModeration =
     event.status === 'pending' && currentUser?.role === 'moderator';
+
+  const isTeamEvent =
+    event.is_team_enabled === true ||
+    event.event_type === 'hackathon' ||
+    event.event_type === 'case_champ';
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 text-gray-900 dark:bg-zinc-950 dark:text-white">
@@ -180,6 +189,30 @@ export function EventDetailsPage({
           <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
               <ShieldCheck size={16} /> Заявка ожидает проверки модератора
+            </div>
+            <div className="mb-3 space-y-2 rounded-xl bg-white/80 p-3 text-xs dark:bg-zinc-900/80">
+              <label className="flex items-center justify-between font-medium">
+                <span>Доступна работа в команде</span>
+                <input
+                  type="checkbox"
+                  checked={modTeamEnabled}
+                  onChange={(e) => setModTeamEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-violet-600"
+                />
+              </label>
+              {modTeamEnabled && (
+                <label className="flex items-center justify-between">
+                  <span>Макс. человек в команде</span>
+                  <input
+                    type="number"
+                    min={2}
+                    max={10}
+                    value={modMaxTeamSize}
+                    onChange={(e) => setModMaxTeamSize(Number(e.target.value) || 4)}
+                    className="w-16 rounded-lg border border-gray-300 px-2 py-1 text-right dark:border-zinc-700 dark:bg-zinc-800"
+                  />
+                </label>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -231,7 +264,7 @@ export function EventDetailsPage({
           <div className="mt-4 space-y-4">
             <div className="space-y-2 rounded-2xl border border-gray-200 bg-white p-4 text-xs dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center gap-2 text-gray-700 dark:text-gray-200">
-                <Calendar size={16} className="text-violet-600 shrink-0" />
+                <Calendar size={16} className="shrink-0 text-violet-600" />
                 <span>
                   {formattedDate} (
                   {event.duration_type === 'one_day'
@@ -241,7 +274,7 @@ export function EventDetailsPage({
                 </span>
               </div>
               <div className="flex items-center gap-2 text-gray-700 dark:text-gray-200">
-                <MapPin size={16} className="text-violet-600 shrink-0" />
+                <MapPin size={16} className="shrink-0 text-violet-600" />
                 <span>{event.location}</span>
               </div>
             </div>
@@ -264,28 +297,44 @@ export function EventDetailsPage({
                   >
                     {actionLoading ? 'Запись...' : 'Записаться в 1 клик'}
                   </button>
-                ) : registration.status === 'checked_in' ? (
-                  <div className="flex items-center justify-center gap-2 rounded-xl bg-green-100 py-3 text-sm font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-200">
-                    <CheckCircle2 size={18} /> Вы отметились на мероприятии!
-                  </div>
                 ) : (
                   <div className="space-y-2">
-                    <button
-                      type="button"
-                      disabled={actionLoading}
-                      onClick={handleCheckIn}
-                      className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
-                    >
-                      📍 Я на месте (Чекин)
-                    </button>
-                    <button
-                      type="button"
-                      disabled={actionLoading}
-                      onClick={handleCancel}
-                      className="w-full rounded-xl py-2 text-xs font-medium text-gray-500 hover:text-red-500"
-                    >
-                      Отменить запись
-                    </button>
+                    {registration.status === 'checked_in' ? (
+                      <div className="flex items-center justify-center gap-2 rounded-xl bg-green-100 py-3 text-sm font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-200">
+                        <CheckCircle2 size={18} /> Вы отметились на мероприятии!
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={actionLoading}
+                        onClick={handleCheckIn}
+                        className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        📍 Я на месте (Чекин)
+                      </button>
+                    )}
+
+                    {/* Кнопка-ссылка на вкладку «Команда» после записи на командное мероприятие */}
+                    {isTeamEvent && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveSubTab('team')}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-violet-100 py-2.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-200 dark:bg-violet-900/40 dark:text-violet-300"
+                      >
+                        <Users size={15} /> Найти команду
+                      </button>
+                    )}
+
+                    {registration.status !== 'checked_in' && (
+                      <button
+                        type="button"
+                        disabled={actionLoading}
+                        onClick={handleCancel}
+                        className="w-full rounded-xl py-2 text-xs font-medium text-gray-500 hover:text-red-500"
+                      >
+                        Отменить запись
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
