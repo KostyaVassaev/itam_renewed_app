@@ -39,6 +39,8 @@ export interface EventItem {
   max_team_size?: number;
   created_by?: number | null;
   created_at?: string | null;
+  is_creditable?: boolean;
+  applicant_comment?: string | null;
 }
 
 export interface RegistrationItem {

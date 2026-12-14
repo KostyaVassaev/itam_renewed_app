@@ -14,6 +14,7 @@ interface HomePageProps {
 export function HomePage({
   user,
   onOpenEvent,
+  onOpenProposeEvent,
 }: HomePageProps) {
   const [upcomingEvents, setUpcomingEvents] = useState<EventItem[]>([]);
   const [recommendations, setRecommendations] = useState<EventItem[]>([]);
@@ -72,6 +73,24 @@ export function HomePage({
         >
           <BookOpen className="text-violet-600" size={26} />
           <span className="text-base font-bold leading-tight">База знаний</span>
+        </button>
+      </section>
+
+      <section className="mt-3">
+        <button
+          type="button"
+          onClick={onOpenProposeEvent}
+          className="flex w-full items-center justify-between rounded-2xl border border-gray-200 bg-white px-4 py-3.5 text-left shadow-sm transition hover:border-violet-400 dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <div>
+            <div className="text-sm font-bold">Заявка на мероприятие</div>
+            <div className="text-[11px] text-gray-500 dark:text-gray-400">
+              Предложить свой курс, хакатон или митап
+            </div>
+          </div>
+          <span className="rounded-xl bg-violet-100 px-3 py-1.5 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+            + Подать
+          </span>
         </button>
       </section>
 

@@ -71,6 +71,8 @@ export interface Database {
           created_at: string | null;
           is_team_enabled?: boolean;
           max_team_size?: number;
+          is_creditable?: boolean;
+          applicant_comment?: string | null;
         };
         Insert: {
           id?: string;
@@ -90,6 +92,8 @@ export interface Database {
           created_at?: string | null;
           is_team_enabled?: boolean;
           max_team_size?: number;
+          is_creditable?: boolean;
+          applicant_comment?: string | null;
         };
         Update: {
           id?: string;
@@ -109,6 +113,8 @@ export interface Database {
           created_at?: string | null;
           is_team_enabled?: boolean;
           max_team_size?: number;
+          is_creditable?: boolean;
+          applicant_comment?: string | null;
         };
         Relationships: [];
       };
