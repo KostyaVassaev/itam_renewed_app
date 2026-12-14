@@ -7,13 +7,16 @@ import { BottomTabBar, type TabId } from './components/BottomTabBar';
 import { TeamFinderTab } from './components/TeamFinderTab';
 import { FeedPage } from './pages/FeedPage';
 import { HomePage } from './pages/HomePage';
-import { EventRequestPage } from "./pages/EventRequestPage";
+import { EventRequestPage } from './pages/EventRequestPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { MyActivityPage } from './pages/MyActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { EventsPageForEventer } from './pages/EventsPageForEventer';
 import { HomeworkPage } from './pages/HomeworkPage';
 import { SessionPage } from './pages/SessionPage';
+import { ModeratorEventsHub } from './pages/ModeratorEventsHub';
+import { EventApplications } from './pages/EventApplications';
+import { RoleAssignmentPage } from './pages/RoleAssignmentPage';
 import type { UserProfile } from './types';
 
 export function App() {
@@ -24,6 +27,7 @@ export function App() {
   const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [showProposeEvent, setShowProposeEvent] = useState(false);
+  const [showApplications, setShowApplications] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
     return localStorage.getItem('itam-theme') === 'dark';
   });
@@ -37,19 +41,28 @@ export function App() {
     initTelegramUser().then((profile) => {
       if (profile) {
         setUser(profile);
-        if (profile.role === 'organizator') {
+        if (profile.role === 'moderator') {
+          setActiveTab('moder_events');
+        } else if (profile.role === 'organizator') {
           setActiveTab('org_events');
         }
       }
     });
   }, []);
 
-  // Если роль переключили в Профиле (для тестирования на демо) — подстраиваем активную вкладку
+  // Если роль переключили в Профиле — подстраиваем активную вкладку
   const handleUserUpdated = (updatedUser: UserProfile) => {
     setUser(updatedUser);
-    if (updatedUser.role === 'organizator' && activeTab !== 'profile') {
+    if (updatedUser.role === 'moderator' && activeTab !== 'profile') {
+      setActiveTab('moder_events');
+    } else if (updatedUser.role === 'organizator' && activeTab !== 'profile') {
       setActiveTab('org_events');
-    } else if (updatedUser.role !== 'organizator' && activeTab === 'org_events') {
+    } else if (
+      updatedUser.role === 'student' &&
+      (activeTab === 'org_events' ||
+        activeTab === 'moder_events' ||
+        activeTab === 'moder_roles')
+    ) {
       setActiveTab('home');
     }
   };
@@ -92,6 +105,10 @@ export function App() {
       setSelectedEventId(null);
       return;
     }
+    if (showApplications) {
+      setShowApplications(false);
+      return;
+    }
     if (showProposeEvent) {
       setShowProposeEvent(false);
       return;
@@ -111,10 +128,12 @@ export function App() {
             selectedHomeworkId ||
             selectedScheduleId ||
             isSearchOpen ||
-            showProposeEvent
+            showProposeEvent ||
+            showApplications
         )}
         onBack={handleBack}
       />
+
       {selectedHomeworkId ? (
         <HomeworkPage
           homeworkId={selectedHomeworkId}
@@ -136,12 +155,24 @@ export function App() {
             setSelectedEventId(evId);
           }}
         />
+      ) : showApplications ? (
+        <EventApplications />
       ) : showProposeEvent ? (
         <EventRequestPage onBack={() => setShowProposeEvent(false)} />
       ) : isSearchOpen ? (
         <GlobalSearch onOpenDetails={handleOpenEvent} />
       ) : (
         <>
+          {/* Вкладки модератора */}
+          {activeTab === 'moder_roles' && <RoleAssignmentPage />}
+          {activeTab === 'moder_events' && (
+            <ModeratorEventsHub
+              onOpenApplications={() => setShowApplications(true)}
+              onOpenCreateEvent={() => setShowProposeEvent(true)}
+            />
+          )}
+
+          {/* Вкладка организатора */}
           {activeTab === 'org_events' && (
             <EventsPageForEventer
               currentUser={user}
@@ -149,6 +180,8 @@ export function App() {
               onOpenEventDetails={handleOpenEvent}
             />
           )}
+
+          {/* Вкладки студента */}
           {activeTab === 'home' && (
             <HomePage
               user={user}
@@ -192,10 +225,11 @@ export function App() {
         onChangeTab={(tab) => {
           setSelectedHomeworkId(null);
           setSelectedEventId(null);
+          setSelectedScheduleId(null);
           setIsSearchOpen(false);
           setShowProposeEvent(false);
+          setShowApplications(false);
           setActiveTab(tab);
-          setSelectedScheduleId(null);
         }}
       />
     </div>
