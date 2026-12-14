@@ -24,9 +24,16 @@ export interface SubmissionDetail {
   users?: UserProfile;
 }
 
-/**
- * 1. Получить мероприятия, на которые пользователь добавлен через event_organizers
- */
+export interface EventScheduleItem {
+  id: string;
+  event_id: string;
+  session_date: string; // YYYY-MM-DD
+  time_range: string;   // например "18:00 - 20:00"
+  comment: string | null;
+  created_at: string;
+  isCheckedIn?: boolean;
+}
+
 export async function getOrganizerEvents(userId: number): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('event_organizers')
@@ -44,9 +51,6 @@ export async function getOrganizerEvents(userId: number): Promise<EventItem[]> {
     .filter((ev): ev is EventItem => Boolean(ev));
 }
 
-/**
- * 2. Получить список всех заданий конкретного мероприятия
- */
 export async function getEventHomeworks(eventId: string): Promise<HomeworkDetail[]> {
   const { data, error } = await supabase
     .from('course_homeworks')
@@ -61,9 +65,6 @@ export async function getEventHomeworks(eventId: string): Promise<HomeworkDetail
   return (data ?? []) as unknown as HomeworkDetail[];
 }
 
-/**
- * 3. Добавить новое задание к мероприятию
- */
 export async function createEventHomework(payload: {
   eventId: string;
   title: string;
@@ -94,9 +95,47 @@ export async function createEventHomework(payload: {
   return data as unknown as HomeworkDetail;
 }
 
-/**
- * 4. Получить полную информацию об одном задании по ID
- */
+export async function updateEventHomework(
+  homeworkId: string,
+  payload: {
+    title: string;
+    description?: string;
+    attachmentUrl?: string;
+    deadline?: string;
+  }
+): Promise<HomeworkDetail | null> {
+  const { data, error } = await supabase
+    .from('course_homeworks')
+    .update({
+      title: payload.title.trim(),
+      description: payload.description?.trim() || null,
+      attachment_url: payload.attachmentUrl?.trim() || null,
+      deadline: payload.deadline?.trim() || 'Без дедлайна',
+    })
+    .eq('id', homeworkId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Ошибка при обновлении задания:', error.message);
+    return null;
+  }
+  return data as unknown as HomeworkDetail;
+}
+
+export async function deleteEventHomework(homeworkId: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('course_homeworks')
+    .delete()
+    .eq('id', homeworkId);
+
+  if (error) {
+    console.error('Ошибка при удалении задания:', error.message);
+    return false;
+  }
+  return true;
+}
+
 export async function getHomeworkById(
   homeworkId: string
 ): Promise<HomeworkDetail | null> {
@@ -113,9 +152,6 @@ export async function getHomeworkById(
   return data as unknown as HomeworkDetail | null;
 }
 
-/**
- * 5. Получить ответ текущего студента по заданию
- */
 export async function getMyHomeworkSubmission(
   homeworkId: string,
   userId: number
@@ -131,9 +167,6 @@ export async function getMyHomeworkSubmission(
   return data as unknown as SubmissionDetail | null;
 }
 
-/**
- * 6. Отправить решение студента (ставит статус 'in_review')
- */
 export async function submitHomeworkAnswer(
   homeworkId: string,
   userId: number,
@@ -163,9 +196,6 @@ export async function submitHomeworkAnswer(
   return data as unknown as SubmissionDetail;
 }
 
-/**
- * 7. Для организатора: получить все сданные работы студентов по заданию
- */
 export async function getHomeworkSubmissionsList(
   homeworkId: string
 ): Promise<SubmissionDetail[]> {
@@ -179,9 +209,6 @@ export async function getHomeworkSubmissionsList(
   return (data ?? []) as unknown as SubmissionDetail[];
 }
 
-/**
- * 8. Для организатора: оценить работу ('done' или вернуть на доработку 'todo')
- */
 export async function reviewHomeworkSubmission(
   submissionId: string,
   status: 'done' | 'todo'
@@ -190,32 +217,130 @@ export async function reviewHomeworkSubmission(
     .from('homework_submissions')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', submissionId);
+  return !error;
+}
+
+/* ================= ПЛАН ЗАНЯТИЙ И ЧЕКИН ПО ДНЯМ ================= */
+
+export async function getEventSchedules(
+  eventId: string,
+  userId?: number
+): Promise<EventScheduleItem[]> {
+  const { data, error } = await supabase
+    .from('event_schedules')
+    .select('*')
+    .eq('event_id', eventId)
+    .order('session_date', { ascending: true });
+
+  if (error || !data) return [];
+
+  const schedules = data as unknown as EventScheduleItem[];
+
+  if (!userId || schedules.length === 0) {
+    return schedules;
+  }
+
+  const scheduleIds = schedules.map((s) => s.id);
+  const { data: checkins } = await supabase
+    .from('schedule_checkins')
+    .select('schedule_id')
+    .eq('user_id', userId)
+    .in('schedule_id', scheduleIds);
+
+  const checkedSet = new Set((checkins ?? []).map((c) => c.schedule_id));
+
+  return schedules.map((s) => ({
+    ...s,
+    isCheckedIn: checkedSet.has(s.id),
+  }));
+}
+
+export async function createEventSchedule(payload: {
+  eventId: string;
+  sessionDate: string;
+  timeRange: string;
+  comment?: string;
+}): Promise<EventScheduleItem | null> {
+  const { data, error } = await supabase
+    .from('event_schedules')
+    .insert([
+      {
+        event_id: payload.eventId,
+        session_date: payload.sessionDate,
+        time_range: payload.timeRange.trim(),
+        comment: payload.comment?.trim() || null,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Ошибка при добавлении дня в расписание:', error.message);
+    return null;
+  }
+  return data as unknown as EventScheduleItem;
+}
+
+export async function updateEventSchedule(
+  scheduleId: string,
+  payload: {
+    sessionDate: string;
+    timeRange: string;
+    comment?: string;
+  }
+): Promise<EventScheduleItem | null> {
+  const { data, error } = await supabase
+    .from('event_schedules')
+    .update({
+      session_date: payload.sessionDate,
+      time_range: payload.timeRange.trim(),
+      comment: payload.comment?.trim() || null,
+    })
+    .eq('id', scheduleId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Ошибка при обновлении дня расписания:', error.message);
+    return null;
+  }
+  return data as unknown as EventScheduleItem;
+}
+
+export async function deleteEventSchedule(scheduleId: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('event_schedules')
+    .delete()
+    .eq('id', scheduleId);
 
   return !error;
 }
 
-export async function getEventRegistrationsStats(eventId: string): Promise<{
-  total: number;
-  checkedIn: number;
-  participants: { user_id: number; status: string; users?: UserProfile }[];
-}> {
-  const { data, error } = await supabase
+export async function checkInToScheduleSession(
+  scheduleId: string,
+  eventId: string,
+  userId: number
+): Promise<boolean> {
+  const { error } = await supabase.from('schedule_checkins').upsert(
+    {
+      schedule_id: scheduleId,
+      user_id: userId,
+      checked_in_at: new Date().toISOString(),
+    },
+    { onConflict: 'schedule_id,user_id' }
+  );
+
+  if (error) {
+    console.error('Ошибка при чекине на занятие:', error.message);
+    return false;
+  }
+
+  // Также обновляем общий статус в registrations на checked_in
+  await supabase
     .from('registrations')
-    .select('user_id, status, users(*)')
-    .eq('event_id', eventId)
-    .order('created_at', { ascending: false });
+    .update({ status: 'checked_in' })
+    .eq('user_id', userId)
+    .eq('event_id', eventId);
 
-  if (error || !data) return { total: 0, checkedIn: 0, participants: [] };
-
-  const list = data as unknown as {
-    user_id: number;
-    status: string;
-    users?: UserProfile;
-  }[];
-
-  return {
-    total: list.length,
-    checkedIn: list.filter((r) => r.status === 'checked_in').length,
-    participants: list,
-  };
+  return true;
 }
