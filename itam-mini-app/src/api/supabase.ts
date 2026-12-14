@@ -24,6 +24,7 @@ export interface Database {
           faculty: string | null;
           stack: string[] | null;
           role: UserRole | null;
+          available_roles?: UserRole[] | null;
           created_at: string | null;
         };
         Insert: {
@@ -36,6 +37,7 @@ export interface Database {
           faculty?: string | null;
           stack?: string[] | null;
           role?: UserRole | null;
+          available_roles?: UserRole[] | null;
           created_at?: string | null;
         };
         Update: {
@@ -48,6 +50,7 @@ export interface Database {
           faculty?: string | null;
           stack?: string[] | null;
           role?: UserRole | null;
+          available_roles?: UserRole[] | null;
           created_at?: string | null;
         };
         Relationships: [];
