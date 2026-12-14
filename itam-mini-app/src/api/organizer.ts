@@ -193,3 +193,29 @@ export async function reviewHomeworkSubmission(
 
   return !error;
 }
+
+export async function getEventRegistrationsStats(eventId: string): Promise<{
+  total: number;
+  checkedIn: number;
+  participants: { user_id: number; status: string; users?: UserProfile }[];
+}> {
+  const { data, error } = await supabase
+    .from('registrations')
+    .select('user_id, status, users(*)')
+    .eq('event_id', eventId)
+    .order('created_at', { ascending: false });
+
+  if (error || !data) return { total: 0, checkedIn: 0, participants: [] };
+
+  const list = data as unknown as {
+    user_id: number;
+    status: string;
+    users?: UserProfile;
+  }[];
+
+  return {
+    total: list.length,
+    checkedIn: list.filter((r) => r.status === 'checked_in').length,
+    participants: list,
+  };
+}
