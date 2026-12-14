@@ -4,6 +4,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronRight,
+  Info,
   MapPin,
 } from 'lucide-react';
 import {
@@ -59,7 +60,6 @@ export function MyActivityPage({
       setCourses(coursesData);
       setLoading(false);
     }
-
     load();
   }, [currentUser?.id]);
 
@@ -89,35 +89,35 @@ export function MyActivityPage({
 
   return (
     <div className="space-y-6 px-4 pt-3 pb-24">
-      <div>
+      <header>
         <h1 className="text-2xl font-extrabold">Моё</h1>
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Ваши записи, быстрый чекин и прогресс по курсам
         </p>
-      </div>
+      </header>
 
-      {registrations.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-6 text-center dark:border-zinc-700 dark:bg-zinc-900">
-          <p className="text-sm font-semibold">Вы пока никуда не записались</p>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            Выберите хакатон, кейс-чемпионат или курс в ленте.
-          </p>
-          <button
-            type="button"
-            onClick={onGoToFeed}
-            className="mt-4 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-700"
-          >
-            Перейти в ленту
-          </button>
-        </div>
-      ) : (
-        <>
-          <section className="space-y-3">
-            <h2 className="text-base font-bold">Мои записи и чекин</h2>
+      {/* Блок 1: Мои мероприятия и быстрый чекин */}
+      <section className="space-y-3">
+        <h2 className="text-base font-bold">Мои записи и чекин</h2>
+        {registrations.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-6 text-center dark:border-zinc-700 dark:bg-zinc-900">
+            <p className="text-sm font-semibold">Вы пока никуда не записались</p>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Выберите хакатон, кейс-чемпионат или курс в ленте.
+            </p>
+            <button
+              type="button"
+              onClick={onGoToFeed}
+              className="mt-4 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-700"
+            >
+              Перейти в ленту
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
             {registrations.map((reg) => {
               const ev = reg.events;
               if (!ev) return null;
-
               return (
                 <div
                   key={reg.id}
@@ -174,41 +174,51 @@ export function MyActivityPage({
                 </div>
               );
             })}
-          </section>
+          </div>
+        )}
+      </section>
 
-          {courses.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="flex items-center gap-1.5 text-base font-bold">
-                <BookOpen size={17} className="text-violet-600" />
-                Мои курсы и домашки
-              </h2>
+      {/* Блок 2: Мои курсы и домашки */}
+      {courses.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="flex items-center gap-1.5 text-base font-bold">
+            <BookOpen size={17} className="text-violet-600" />
+            Мои курсы и домашки
+          </h2>
 
-              {courses.map((item) => (
-                <div
-                  key={item.registrationId}
-                  className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+          {courses.map((item) => (
+            <div
+              key={item.registrationId}
+              className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenEvent(item.course.id)}
+                  className="text-left text-sm font-bold hover:text-violet-600"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onOpenEvent(item.course.id)}
-                      className="text-left text-sm font-bold hover:text-violet-600"
-                    >
-                      {item.course.title}
-                    </button>
-                    <span className="text-xs font-semibold text-violet-600">
-                      {item.progressPercent}%
-                    </span>
-                  </div>
+                  {item.course.title}
+                </button>
+                <span className="text-xs font-semibold text-violet-600">
+                  {item.progressPercent}%
+                </span>
+              </div>
 
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800">
-                    <div
-                      className="h-full rounded-full bg-violet-600 transition-all"
-                      style={{ width: `${item.progressPercent}%` }}
-                    />
-                  </div>
+              {/* Шкала прогресса */}
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800">
+                <div
+                  className="h-full rounded-full bg-violet-600 transition-all"
+                  style={{ width: `${item.progressPercent}%` }}
+                />
+              </div>
 
-                  <div className="mt-3 space-y-2">
+              {/* Раскрывающийся чек-лист */}
+              {item.homeworks.length > 0 && (
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-xs font-semibold text-violet-600">
+                    Показать домашние задания ({item.homeworks.length})
+                  </summary>
+                  <div className="mt-2 space-y-2">
                     {item.homeworks.map((hw) => (
                       <div
                         key={hw.id}
@@ -225,11 +235,17 @@ export function MyActivityPage({
                       </div>
                     ))}
                   </div>
-                </div>
-              ))}
-            </section>
-          )}
-        </>
+                </details>
+              )}
+
+              {/* Пометка о перезачёте в МИСИС */}
+              <p className="mt-3 flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+                <Info className="h-3 w-3 shrink-0" />
+                Возможен перезачёт дисциплины в МИСИС
+              </p>
+            </div>
+          ))}
+        </section>
       )}
     </div>
   );
