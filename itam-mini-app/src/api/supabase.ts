@@ -136,6 +136,57 @@ export interface Database {
         };
         Relationships: [];
       };
+      course_homeworks: {
+        Row: {
+          id: string;
+          event_id: string;
+          title: string;
+          deadline: string;
+          created_by: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          title: string;
+          deadline?: string;
+          created_by?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          title?: string;
+          deadline?: string;
+          created_by?: number | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      homework_submissions: {
+        Row: {
+          id: string;
+          homework_id: string;
+          user_id: number;
+          status: 'done' | 'in_review' | 'todo';
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          homework_id: string;
+          user_id: number;
+          status?: 'done' | 'in_review' | 'todo';
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          homework_id?: string;
+          user_id?: number;
+          status?: 'done' | 'in_review' | 'todo';
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;

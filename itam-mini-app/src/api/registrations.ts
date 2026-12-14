@@ -1,11 +1,14 @@
 import { supabase } from './supabase';
 import type { RegistrationItem, EventItem } from '../types';
 
+export type HomeworkStatus = 'done' | 'in_review' | 'todo';
+
 export interface CourseHomework {
   id: string;
   title: string;
   deadline: string;
-  status: 'done' | 'in_review' | 'todo';
+  status: HomeworkStatus;
+  isCustom?: boolean;
 }
 
 export interface UserCourseProgress {
@@ -16,9 +19,6 @@ export interface UserCourseProgress {
   homeworks: CourseHomework[];
 }
 
-/**
- * 1. Запись на мероприятие или курс в 1 клик
- */
 export async function registerForEvent(
   userId: number,
   eventId: string
@@ -44,9 +44,6 @@ export async function registerForEvent(
   return data as RegistrationItem;
 }
 
-/**
- * 2. Отмена регистрации на мероприятие
- */
 export async function cancelRegistration(
   userId: number,
   eventId: string
@@ -65,9 +62,6 @@ export async function cancelRegistration(
   return true;
 }
 
-/**
- * 3. Проверка статуса записи текущего пользователя на конкретный ивент
- */
 export async function getUserEventRegistration(
   userId: number,
   eventId: string
@@ -87,9 +81,6 @@ export async function getUserEventRegistration(
   return data as RegistrationItem | null;
 }
 
-/**
- * 4. Упрощённый чекин («Я на месте») — меняет статус записи на 'checked_in'
- */
 export async function checkInToEvent(
   userId: number,
   eventId: string
@@ -110,9 +101,6 @@ export async function checkInToEvent(
   return data as RegistrationItem;
 }
 
-/**
- * 5. Получение всех записей пользователя (для вкладки «Моё») вместе с данными мероприятий
- */
 export async function getMyRegistrations(
   userId: number
 ): Promise<RegistrationItem[]> {
@@ -130,51 +118,141 @@ export async function getMyRegistrations(
   return (data ?? []) as unknown as RegistrationItem[];
 }
 
-/**
- * 6. Трекер курсов и домашних заданий (как в Moodle)
- * Фильтрует записи пользователя с типом 'course' и формирует список модулей/ДЗ
- */
+function calcCourseProgress(
+  homeworks: CourseHomework[],
+  isCheckedIn: boolean
+): number {
+  if (homeworks.length === 0) return isCheckedIn ? 100 : 0;
+  const points = homeworks.reduce((sum, hw) => {
+    if (hw.status === 'done') return sum + 1;
+    if (hw.status === 'in_review') return sum + 0.5;
+    return sum;
+  }, 0);
+  return Math.round((points / homeworks.length) * 100);
+}
+
 export async function getMyCoursesWithHomeworks(
   userId: number
 ): Promise<UserCourseProgress[]> {
   const allRegs = await getMyRegistrations(userId);
-
   const courseRegs = allRegs.filter(
     (reg) => reg.events && reg.events.event_type === 'course'
   );
 
+  if (courseRegs.length === 0) return [];
+
+  const courseIds = courseRegs.map((reg) => reg.events!.id);
+
+  const { data: dbHomeworks } = await supabase
+    .from('course_homeworks')
+    .select('*')
+    .in('event_id', courseIds)
+    .order('created_at', { ascending: true });
+
+  const hwIds = (dbHomeworks ?? []).map((h) => h.id);
+  const { data: submissions } =
+    hwIds.length > 0
+      ? await supabase
+          .from('homework_submissions')
+          .select('*')
+          .eq('user_id', userId)
+          .in('homework_id', hwIds)
+      : { data: [] };
+
+  const statusByHwId = new Map<string, HomeworkStatus>();
+  for (const sub of submissions ?? []) {
+    statusByHwId.set(sub.homework_id, sub.status);
+  }
+
   return courseRegs.map((reg) => {
     const course = reg.events!;
     const isCheckedIn = reg.status === 'checked_in';
+    const customForCourse = (dbHomeworks ?? []).filter(
+      (h) => h.event_id === course.id
+    );
 
-    // Формируем список заданий для курса: если студент уже сделал чекин на занятии — прогресс выше
-    const homeworks: CourseHomework[] = [
-      {
-        id: `${reg.id}-hw-1`,
-        title: 'Вводный тест и настройка окружения',
-        deadline: 'Сдано',
-        status: 'done',
-      },
-      {
-        id: `${reg.id}-hw-2`,
-        title: 'Практическое задание по теме занятия',
-        deadline: isCheckedIn ? 'На проверке' : 'До 18 дек',
-        status: isCheckedIn ? 'in_review' : 'todo',
-      },
-      {
-        id: `${reg.id}-hw-3`,
-        title: 'Итоговый мини-проект (для перезачёта)',
-        deadline: 'До 25 дек',
-        status: 'todo',
-      },
-    ];
+    const homeworks: CourseHomework[] =
+      customForCourse.length > 0
+        ? customForCourse.map((h) => ({
+            id: h.id,
+            title: h.title,
+            deadline: h.deadline,
+            status: statusByHwId.get(h.id) ?? 'todo',
+            isCustom: true,
+          }))
+        : [
+            {
+              id: `${reg.id}-hw-1`,
+              title: 'Вводный тест и настройка окружения',
+              deadline: 'Сдано',
+              status: 'done',
+            },
+            {
+              id: `${reg.id}-hw-2`,
+              title: 'Практическое задание по теме занятия',
+              deadline: isCheckedIn ? 'На проверке' : 'До 18 дек',
+              status: isCheckedIn ? 'in_review' : 'todo',
+            },
+            {
+              id: `${reg.id}-hw-3`,
+              title: 'Итоговый мини-проект (для перезачёта)',
+              deadline: 'До 25 дек',
+              status: 'todo',
+            },
+          ];
 
     return {
       registrationId: reg.id,
       course,
-      progressPercent: isCheckedIn ? 65 : 30,
+      progressPercent: calcCourseProgress(homeworks, isCheckedIn),
       isCheckedIn,
       homeworks,
     };
   });
+}
+
+export async function addCourseHomework(
+  eventId: string,
+  title: string,
+  deadline: string,
+  createdBy?: number
+): Promise<boolean> {
+  const { error } = await supabase.from('course_homeworks').insert([
+    {
+      event_id: eventId,
+      title: title.trim(),
+      deadline: deadline.trim() || 'Без дедлайна',
+      created_by: createdBy ?? null,
+    },
+  ]);
+
+  if (error) {
+    console.error('Ошибка при добавлении задания:', error.message);
+    return false;
+  }
+
+  return true;
+}
+
+export async function updateHomeworkStatus(
+  homeworkId: string,
+  userId: number,
+  status: HomeworkStatus
+): Promise<boolean> {
+  const { error } = await supabase.from('homework_submissions').upsert(
+    {
+      homework_id: homeworkId,
+      user_id: userId,
+      status,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'homework_id,user_id' }
+  );
+
+  if (error) {
+    console.error('Ошибка при обновлении статуса задания:', error.message);
+    return false;
+  }
+
+  return true;
 }
