@@ -18,6 +18,8 @@ export interface ProposeEventPayload {
   tags: string[];
   start_date: string;
   location: string;
+  is_team_enabled?: boolean;
+  max_team_size?: number;
   created_by?: number;
 }
 
@@ -99,11 +101,22 @@ export async function getPendingEventsCount(): Promise<number> {
  */
 export async function moderateEvent(
   eventId: string,
-  decision: Extract<ModerationStatus, 'approved' | 'rejected'>
+  decision: Extract<ModerationStatus, 'approved' | 'rejected'>,
+  teamSettings?: { is_team_enabled: boolean; max_team_size: number }
 ): Promise<EventItem | null> {
+  const updatePayload: Partial<Pick<EventItem, 'status' | 'is_team_enabled' | 'max_team_size'>> = {
+    status: decision,
+    ...(teamSettings
+      ? {
+          is_team_enabled: teamSettings.is_team_enabled,
+          max_team_size: teamSettings.max_team_size,
+        }
+      : {}),
+  };
+
   const { data, error } = await supabase
     .from('events')
-    .update({ status: decision })
+    .update(updatePayload)
     .eq('id', eventId)
     .select()
     .single();
@@ -112,6 +125,5 @@ export async function moderateEvent(
     console.error('Ошибка при обновлении статуса заявки:', error.message);
     return null;
   }
-
   return data as EventItem;
 }
